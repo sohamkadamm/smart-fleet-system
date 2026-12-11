@@ -12,8 +12,7 @@ const Unauthorized = () => {
       navigate('/login');
       return;
     }
-    if (user.role === 'ADMIN') navigate('/admin');
-    else if (user.role === 'FLEET_MANAGER') navigate('/manager');
+    if (user.role === 'ADMIN' || user.role === 'FLEET_MANAGER') navigate('/overview');
     else navigate('/driver');
   };
 

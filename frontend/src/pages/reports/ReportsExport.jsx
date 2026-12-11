@@ -71,13 +71,7 @@ const ReportsExport = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold mb-2 border border-blue-500/30">
-          <FileSpreadsheet className="w-3.5 h-3.5" /> Compliance & Operational Export
-        </div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">Reports & Data Export Center</h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Generate, audit, and download comprehensive CSV/JSON data reports across all operational fleet modules.
-        </p>
+        <h1 className="text-2xl font-bold text-white">Reports</h1>
       </div>
 
       {successMsg && (

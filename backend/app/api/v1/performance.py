@@ -1,7 +1,7 @@
 from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from app.core.deps import get_db, get_current_user
+from app.core.deps import get_db, get_current_user, get_current_manager_or_admin
 from app.core.ai_engine import ai_engine
 from app.models.user import User
 from app.models.driver import Driver
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/performance", tags=["Driver Performance & Scoring"])
 @router.get("/leaderboard")
 def get_driver_leaderboard(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ) -> List[Dict[str, Any]]:
     """Returns ranked driver performance leaderboard with composite ratings."""
     drivers = db.query(Driver).all()
@@ -74,7 +74,7 @@ def get_my_driver_scorecard(
 def get_driver_scorecard(
     driver_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ):
     driver = db.query(Driver).filter(Driver.id == driver_id).first()
     if not driver:

@@ -91,13 +91,7 @@ const MaintenanceManagement = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold mb-2 border border-amber-500/30">
-            <Wrench className="w-3.5 h-3.5" /> Preventive Workshop & Repairs
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Maintenance & Workshop Management</h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Service histories, preventive repairs, workshop costs, and automated service reminders.
-          </p>
+          <h1 className="text-2xl font-bold text-white">Maintenance</h1>
         </div>
 
         <div className="flex items-center gap-3">
@@ -136,35 +130,6 @@ const MaintenanceManagement = () => {
         </div>
       )}
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-slate-400 mb-1">Total Maintenance Cost</div>
-          <div className="text-2xl font-bold text-white">
-            ₹{stats ? (stats.total_maintenance_cost_inr ?? stats.total_maintenance_cost_usd ?? 0).toLocaleString('en-IN') : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Total workshop expenditure</div>
-        </div>
-
-        <div className="bg-slate-900 border border-blue-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-blue-400 mb-1">In Workshop</div>
-          <div className="text-2xl font-bold text-blue-300">{stats ? stats.in_progress_count : '...'}</div>
-          <div className="text-xs text-slate-500 mt-1">Currently being serviced</div>
-        </div>
-
-        <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-amber-400 mb-1">Scheduled Upcoming</div>
-          <div className="text-2xl font-bold text-amber-300">{stats ? stats.scheduled_count : '...'}</div>
-          <div className="text-xs text-slate-500 mt-1">Booked service bays</div>
-        </div>
-
-        <div className="bg-slate-900 border border-emerald-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-emerald-400 mb-1">Completed Services</div>
-          <div className="text-2xl font-bold text-emerald-300">{stats ? stats.completed_count : '...'}</div>
-          <div className="text-xs text-slate-500 mt-1">Logged past work orders</div>
-        </div>
-      </div>
-
       {/* Filter Bar */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-xl">
         <span className="text-sm font-semibold text-slate-300">Filter Service Status:</span>
@@ -186,7 +151,7 @@ const MaintenanceManagement = () => {
           <div key={r.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl hover:border-slate-700 transition-all space-y-3">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-blue-300 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20 text-xs">
+                <span className="plate text-xs">
                   {r.vehicle_plate}
                 </span>
                 <span className="text-xs font-semibold text-white">{r.service_type}</span>

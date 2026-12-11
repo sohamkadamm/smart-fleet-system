@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Truck, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, ShieldAlert, Navigation } from 'lucide-react';
+import { Lock, Mail, AlertCircle, ShieldCheck, ShieldAlert, Navigation } from 'lucide-react';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -22,9 +22,9 @@ const Login = () => {
     try {
       const user = await login(loginEmail, loginPassword);
       if (user.role === 'ADMIN') {
-        navigate('/admin');
+        navigate('/overview');
       } else if (user.role === 'FLEET_MANAGER') {
-        navigate('/manager');
+        navigate('/overview');
       } else {
         navigate('/driver');
       }
@@ -53,65 +53,104 @@ const Login = () => {
     handleLogin(null, demoEmail, demoPassword);
   };
 
+  const destinations = [
+    { arrow: 'M12 4l6 7h-4v9h-4v-9H6z', name: 'Pune', hub: 'Chakan', km: 150 },
+    { arrow: 'M6 5h11v11l-4-4-6.5 6.5-2.5-2.5L10.5 9.5z', name: 'Ahmedabad', hub: 'Sanand', km: 530 },
+    { arrow: 'M20 12l-7 6v-4H4v-4h9V6z', name: 'Bengaluru', hub: 'Peenya', km: 985 },
+  ];
+
+  const demoAccounts = [
+    { label: 'Admin', email: 'admin@fleet.com', password: 'Admin@123', Icon: ShieldAlert },
+    { label: 'Manager', email: 'manager@fleet.com', password: 'Manager@123', Icon: ShieldCheck },
+    { label: 'Driver', email: 'driver@fleet.com', password: 'Driver@123', Icon: Navigation },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background ambient glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10">
-        <div className="flex justify-center">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-xl shadow-blue-500/20 border border-blue-400/20">
-            <Truck className="w-7 h-7 text-white" />
+    <div className="min-h-screen bg-slate-950 grid lg:grid-cols-[1.15fr_1fr]">
+      {/* Hero: the gantry sign out of the JNPT depot */}
+      <section className="relative flex flex-col justify-center px-6 sm:px-12 lg:px-16 pt-12 pb-24 lg:py-0 bg-slate-900 overflow-hidden">
+        <div className="relative z-10 max-w-xl w-full mx-auto lg:mx-0">
+          <div className="signboard rounded-lg px-7 sm:px-9 pt-6 pb-7 shadow-[0_24px_60px_-20px_rgb(0_0_0/0.8)] login-sign">
+            <div className="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-white/80">
+              <span className="text-2xl sm:text-[1.7rem] font-extrabold tracking-tight">SmartFleet</span>
+              <span className="rounded-sm bg-white text-slate-950 px-2 pt-1 pb-0.5 text-sm font-extrabold tracking-wide">NH 48</span>
+            </div>
+            <ul className="space-y-3">
+              {destinations.map((d) => (
+                <li key={d.name} className="flex items-center gap-4">
+                  <svg viewBox="0 0 24 24" className="w-7 h-7 flex-shrink-0" fill="currentColor" aria-hidden="true">
+                    <path d={d.arrow} />
+                  </svg>
+                  <span className="text-xl sm:text-2xl font-bold leading-none">
+                    {d.name}
+                    <span className="ml-2 text-base sm:text-lg font-semibold text-white/75">{d.hub}</span>
+                  </span>
+                  <span className="ml-auto text-xl sm:text-2xl font-bold tabular-nums leading-none">{d.km}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-        <h2 className="mt-4 text-center text-3xl font-extrabold text-white tracking-tight">
-          Smart Fleet Portal
-        </h2>
-        <p className="mt-1 text-center text-sm text-slate-400">
-          Centralized Logistics & Fleet Intelligence Platform
-        </p>
-      </div>
+          <p className="mt-3 text-xs text-slate-500">Road distances from Mumbai JNPT depot, km</p>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md relative z-10 px-4">
-        <div className="bg-slate-900 border border-slate-800 py-8 px-6 shadow-2xl rounded-2xl sm:px-10">
+          <h1 className="mt-12 text-4xl sm:text-5xl font-extrabold leading-[1.05] tracking-tight text-white">
+            Run the whole fleet from one board.
+          </h1>
+          <p className="mt-4 max-w-md text-[1.05rem] leading-relaxed text-slate-300">
+            Dispatch trips, follow every truck on the map, and catch maintenance risk before it turns into a roadside breakdown.
+          </p>
+        </div>
+
+        {/* Lane marking along the bottom edge */}
+        <div className="lane-line absolute left-0 right-0 bottom-10 h-1.5" aria-hidden="true"></div>
+      </section>
+
+      {/* Sign-in */}
+      <main className="flex items-center justify-center px-6 sm:px-12 py-12">
+        <div className="w-full max-w-sm">
+          <h2 className="text-2xl font-bold text-white tracking-tight">Sign in</h2>
+          <p className="mt-1 text-sm text-slate-400">Use your work email and password.</p>
+
           {error && (
-            <div className="mb-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-3 text-red-400 text-sm">
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <div role="alert" className="mt-6 p-3.5 rounded-md bg-red-500/10 border border-red-500/30 flex items-start gap-3 text-red-300 text-sm">
+              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-px" />
               <span>{error}</span>
             </div>
           )}
 
-          <form className="space-y-4" onSubmit={handleLogin}>
+          <form className="mt-6 space-y-4" onSubmit={handleLogin}>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Email Address
+              <label htmlFor="login-email" className="block text-sm font-semibold text-slate-200 mb-1.5">
+                Email
               </label>
               <div className="relative">
-                <Mail className="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail className="w-[18px] h-[18px] text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="login-email"
                   type="email"
                   required
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl pl-11 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all"
+                  className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-md pl-11 pr-4 py-2.5 text-[0.95rem] text-white placeholder-slate-500 outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label htmlFor="login-password" className="block text-sm font-semibold text-slate-200 mb-1.5">
                 Password
               </label>
               <div className="relative">
-                <Lock className="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock className="w-[18px] h-[18px] text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="login-password"
                   type="password"
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl pl-11 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all"
+                  className="w-full bg-slate-900 border border-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-md pl-11 pr-4 py-2.5 text-[0.95rem] text-white placeholder-slate-500 outline-none transition-colors"
                 />
               </div>
             </div>
@@ -119,62 +158,41 @@ const Login = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-lg shadow-blue-600/30 transition-all text-sm disabled:opacity-50"
+              className="w-full !mt-6 flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-blue-600 hover:bg-blue-500 text-white font-bold transition-colors text-[0.95rem] disabled:opacity-60"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" aria-label="Signing in"></div>
               ) : (
-                <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
+                'Sign in'
               )}
             </button>
           </form>
 
-          {/* Quick Demo Logins for Instant Testing */}
-          <div className="mt-6 pt-6 border-t border-slate-800">
-            <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider text-center mb-3">
-              ⚡ 1-Click Quick Demo Access
-            </div>
+          <div className="mt-8 pt-6 border-t border-slate-800">
+            <p className="text-sm text-slate-400 mb-3">Or try a demo account</p>
             <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('admin@fleet.com', 'Admin@123')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 transition-all text-xs font-medium group"
-              >
-                <ShieldAlert className="w-4 h-4 mb-1 group-hover:scale-110 transition-transform" />
-                Admin
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('manager@fleet.com', 'Manager@123')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 transition-all text-xs font-medium group"
-              >
-                <ShieldCheck className="w-4 h-4 mb-1 group-hover:scale-110 transition-transform" />
-                Manager
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickDemo('driver@fleet.com', 'Driver@123')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 transition-all text-xs font-medium group"
-              >
-                <Navigation className="w-4 h-4 mb-1 group-hover:scale-110 transition-transform" />
-                Driver
-              </button>
+              {demoAccounts.map(({ label, email: demoEmail, password: demoPassword, Icon }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => handleQuickDemo(demoEmail, demoPassword)}
+                  className="flex flex-col items-center gap-1.5 py-3 rounded-md bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-200 text-sm font-semibold transition-colors"
+                >
+                  <Icon className="w-4 h-4 text-slate-400" />
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="mt-6 text-center text-xs text-slate-400">
-            Don't have an account yet?{' '}
+          <p className="mt-8 text-sm text-slate-400">
+            New driver?{' '}
             <Link to="/register" className="text-blue-400 hover:text-blue-300 font-semibold underline underline-offset-4">
-              Register here
+              Create an account
             </Link>
-          </div>
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

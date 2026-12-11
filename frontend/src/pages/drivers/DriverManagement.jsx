@@ -114,13 +114,7 @@ const DriverManagement = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-2 border border-emerald-500/30">
-            <UserCheck className="w-3.5 h-3.5" /> Commercial CDL Personnel
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">Driver Management & Roster</h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Manage certified drivers, commercial licenses, vehicle assignments, and safety scores.
-          </p>
+          <h1 className="text-2xl font-bold text-white">Drivers</h1>
         </div>
 
         <div className="flex items-center gap-3">
@@ -162,37 +156,6 @@ const DriverManagement = () => {
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-slate-400 mb-1">Total Drivers</div>
-          <div className="text-2xl font-bold text-white">{stats ? stats.total_drivers : '...'}</div>
-          <div className="text-xs text-slate-500 mt-1">Active roster</div>
-        </div>
-
-        <div className="bg-slate-900 border border-emerald-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-emerald-400 mb-1">Available on Standby</div>
-          <div className="text-2xl font-bold text-emerald-300">{stats ? stats.available_drivers : '...'}</div>
-          <div className="text-xs text-slate-500 mt-1">Ready for dispatch</div>
-        </div>
-
-        <div className="bg-slate-900 border border-blue-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-blue-400 mb-1">On Active Duty</div>
-          <div className="text-2xl font-bold text-blue-300">{stats ? stats.on_duty_drivers : '...'}</div>
-          <div className="text-xs text-slate-500 mt-1">Driving / In Transit</div>
-        </div>
-
-        <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase text-amber-400 mb-1 flex items-center gap-1">
-            <Award className="w-3.5 h-3.5" /> Fleet Safety Avg
-          </div>
-          <div className="text-2xl font-bold text-amber-300">
-            {stats ? `${stats.avg_safety_score}%` : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Based on telemetry & trips</div>
-        </div>
-      </div>
-
       {/* Search & Filter */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center justify-between shadow-xl">
         <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
@@ -223,7 +186,7 @@ const DriverManagement = () => {
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-xs uppercase font-semibold text-slate-400 border-b border-slate-800">
+            <thead className="bg-slate-950/60 text-sm font-semibold text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="px-6 py-4">Driver Profile</th>
                 <th className="px-6 py-4">CDL License & Expiry</th>
@@ -293,7 +256,7 @@ const DriverManagement = () => {
                       {d.assigned_vehicle_plate ? (
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200">
                           <Truck className="w-3.5 h-3.5 text-blue-400" />
-                          <span className="font-mono font-semibold text-blue-300">{d.assigned_vehicle_plate}</span>
+                          <span className="plate text-[11px]">{d.assigned_vehicle_plate}</span>
                         </div>
                       ) : (
                         <span className="text-slate-600 italic">Unassigned</span>

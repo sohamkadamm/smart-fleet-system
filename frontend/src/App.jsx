@@ -7,7 +7,7 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import AdminDashboard from './pages/admin/AdminDashboard';
-import ManagerDashboard from './pages/manager/ManagerDashboard';
+import Overview from './pages/overview/Overview';
 import DriverDashboard from './pages/driver/DriverDashboard';
 import Unauthorized from './pages/Unauthorized';
 
@@ -15,13 +15,10 @@ import Unauthorized from './pages/Unauthorized';
 import VehicleManagement from './pages/vehicles/VehicleManagement';       // Module 2
 import DriverManagement from './pages/drivers/DriverManagement';         // Module 3
 import TripManagement from './pages/trips/TripManagement';               // Module 4
-import LiveMapTracking from './pages/gps/LiveMapTracking';               // Module 5
 import FuelManagement from './pages/fuel/FuelManagement';                 // Module 6
 import MaintenanceManagement from './pages/maintenance/MaintenanceManagement'; // Module 7
-import DriverPerformance from './pages/performance/DriverPerformance';   // Module 8
-import AIPredictions from './pages/ai/AIPredictions';                     // Module 9
+import RoutePlanner from './pages/routes/RoutePlanner';
 import NotificationCenter from './pages/notifications/NotificationCenter'; // Module 10
-import AnalyticsDashboard from './pages/analytics/AnalyticsDashboard';   // Module 11
 import ReportsExport from './pages/reports/ReportsExport';               // Module 12
 
 const RootRedirector = () => {
@@ -39,8 +36,7 @@ const RootRedirector = () => {
     return <Navigate to="/login" replace />;
   }
 
-  if (user.role === 'ADMIN') return <Navigate to="/admin" replace />;
-  if (user.role === 'FLEET_MANAGER') return <Navigate to="/manager" replace />;
+  if (user.role === 'ADMIN' || user.role === 'FLEET_MANAGER') return <Navigate to="/overview" replace />;
   return <Navigate to="/driver" replace />;
 };
 
@@ -59,21 +55,18 @@ function App() {
 
           {/* Protected Routes for All Roles */}
           <Route element={<ProtectedRoute allowedRoles={['ADMIN', 'FLEET_MANAGER', 'DRIVER']} />}>
-            <Route path="/vehicles" element={<VehicleManagement />} />
-            <Route path="/trips" element={<TripManagement />} />
-            <Route path="/gps-tracking" element={<LiveMapTracking />} />
             <Route path="/fuel" element={<FuelManagement />} />
-            <Route path="/performance" element={<DriverPerformance />} />
             <Route path="/notifications" element={<NotificationCenter />} />
           </Route>
 
           {/* Manager & Admin Only Protected Routes */}
           <Route element={<ProtectedRoute allowedRoles={['FLEET_MANAGER', 'ADMIN']} />}>
-            <Route path="/manager" element={<ManagerDashboard />} />
+            <Route path="/overview" element={<Overview />} />
+            <Route path="/vehicles" element={<VehicleManagement />} />
+            <Route path="/trips" element={<TripManagement />} />
+            <Route path="/route-planner" element={<RoutePlanner />} />
             <Route path="/drivers" element={<DriverManagement />} />
             <Route path="/maintenance" element={<MaintenanceManagement />} />
-            <Route path="/ai-predictions" element={<AIPredictions />} />
-            <Route path="/analytics" element={<AnalyticsDashboard />} />
             <Route path="/reports" element={<ReportsExport />} />
           </Route>
 

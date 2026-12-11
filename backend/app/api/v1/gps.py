@@ -6,7 +6,7 @@ from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Path
 from sqlalchemy.orm import Session
 
-from app.core.deps import get_db, get_current_user
+from app.core.deps import get_db, get_current_user, get_current_manager_or_admin
 from app.models.user import User
 from app.models.vehicle import Vehicle, VehicleStatus
 from app.models.trip import Trip, TripStatus
@@ -30,7 +30,7 @@ def calculate_bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> flo
 @router.get("/live")
 def get_live_fleet_gps(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ) -> List[Dict[str, Any]]:
     """
     Returns real-time GPS locations and telematics for commercial fleet vehicles.
@@ -191,7 +191,7 @@ def get_vehicle_gps_history(
     vehicle_id: int = Path(..., description="Vehicle ID to query breadcrumb history"),
     limit: int = Query(50, ge=5, le=200),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ) -> Dict[str, Any]:
     """
     Returns chronological GPS breadcrumb history for tracking trail rendering.

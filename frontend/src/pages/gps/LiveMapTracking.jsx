@@ -79,10 +79,10 @@ const createTruckIcon = (vehicle, isSelected) => {
 const createHubIcon = (hub) => {
   const html = `
     <div style="display: flex; flex-direction: column; align-items: center;">
-      <div style="background: rgba(15, 23, 42, 0.95); border: 1.5px solid #3b82f6; color: #93c5fd; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700; font-family: monospace; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.5);">
+      <div style="background: #0b7a4b; color: #fff; padding: 3px 7px 1px; border-radius: 3px; font-size: 11px; font-weight: 700; font-family: Overpass, sans-serif; white-space: nowrap; box-shadow: inset 0 0 0 2px #0b7a4b, inset 0 0 0 3px rgba(255,255,255,0.9), 0 2px 6px rgba(0,0,0,0.45);">
         ${hub.city || hub.name}
       </div>
-      <div style="width: 8px; height: 8px; background: #3b82f6; border-radius: 9999px; border: 2px solid white; margin-top: 1px;"></div>
+      <div style="width: 8px; height: 8px; background: #0b7a4b; border-radius: 9999px; border: 2px solid white; margin-top: 2px;"></div>
     </div>
   `;
   return L.divIcon({
@@ -285,7 +285,7 @@ const LiveMapTracking = () => {
                   key={`corr-${idx}`}
                   positions={corr.waypoints}
                   pathOptions={{
-                    color: idx === 0 ? '#3b82f6' : idx === 1 ? '#8b5cf6' : '#10b981',
+                    color: idx === 0 ? '#1d9461' : idx === 1 ? '#4573e6' : '#f4c20d',
                     weight: 3,
                     opacity: 0.45,
                     dashArray: '6, 8'
@@ -425,7 +425,7 @@ const LiveMapTracking = () => {
                     {selectedVehicle.make_model}
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <span className="font-mono text-xs text-cyan-400 font-bold">
+                    <span className="plate text-xs">
                       {selectedVehicle.license_plate}
                     </span>
                     <button
@@ -535,7 +535,7 @@ const LiveMapTracking = () => {
                             : 'bg-slate-950/50 border-slate-800 text-slate-400 hover:bg-slate-800'
                         }`}
                       >
-                        <div className="font-mono font-bold truncate">{v.license_plate}</div>
+                        <div className="plate text-[11px] mb-1">{v.license_plate}</div>
                         <div className="text-[10px] text-slate-500 truncate">{v.status}</div>
                       </button>
                     ))}

@@ -425,7 +425,7 @@ const AIPredictions = () => {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-white">{v.license_plate}</span>
+                      <span className="plate text-[11px]">{v.license_plate}</span>
                       <span className="text-[10px] font-mono">{v.vehicle_type}</span>
                     </div>
                     <div className="text-[11px] text-slate-400 mt-1">{v.make} {v.model} ({v.year})</div>
@@ -442,7 +442,7 @@ const AIPredictions = () => {
                   <div className="flex items-center justify-between border-b border-slate-800 pb-4">
                     <div>
                       <h3 className="text-lg font-bold text-white">{maintenancePrediction.make_model}</h3>
-                      <p className="text-xs font-mono text-blue-400">{maintenancePrediction.license_plate}</p>
+                      <p className="plate text-xs mt-1.5">{maintenancePrediction.license_plate}</p>
                     </div>
                     <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
                       maintenancePrediction.risk_level === 'CRITICAL'
@@ -776,7 +776,7 @@ const AIPredictions = () => {
                           onChange={() => toggleVrpVehicle(v.id)}
                           className="rounded bg-slate-900 border-slate-700 text-purple-600 focus:ring-0"
                         />
-                        <span className="font-mono font-bold">{v.license_plate}</span>
+                        <span className="plate text-[11px]">{v.license_plate}</span>
                       </div>
                       <span className="text-[10px] font-mono text-slate-400">{v.max_payload_kg} kg cap</span>
                     </label>
@@ -934,7 +934,7 @@ const AIPredictions = () => {
                               className="w-3 h-3 rounded-full"
                               style={{ background: ROUTE_COLORS[idx % ROUTE_COLORS.length] }}
                             ></span>
-                            <span className="font-mono font-bold text-white text-xs">
+                            <span className="plate text-[11px]">
                               {vRoute.license_plate}
                             </span>
                           </div>

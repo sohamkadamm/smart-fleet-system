@@ -100,17 +100,14 @@ const DriverDashboard = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-emerald-950/50 via-slate-900 to-slate-900 border border-emerald-500/20 rounded-2xl p-6 relative overflow-hidden shadow-xl">
+      <div>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold mb-3 border border-emerald-500/30">
-              <Navigation className="w-3.5 h-3.5" /> Driver Workspace
-            </div>
             <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
               Hello, {user?.full_name || 'Driver'}
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              Commercial Heavy Operations • Assigned Vehicle: {scorecard?.assigned_vehicle || 'Assigned per trip'}
+              Assigned vehicle {scorecard?.assigned_vehicle ? <span className="plate text-xs ml-1.5 align-middle">{scorecard.assigned_vehicle}</span> : 'assigned per trip'}
             </p>
           </div>
 
@@ -129,7 +126,7 @@ const DriverDashboard = () => {
       {loading ? (
         <div className="flex items-center justify-center p-12 bg-slate-900/60 border border-slate-800 rounded-2xl">
           <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mr-3" />
-          <span className="text-slate-300 text-sm font-medium">Loading driver workspace & assignments...</span>
+          <span className="text-slate-300 text-sm font-medium">Loading your trips…</span>
         </div>
       ) : error ? (
         <div className="p-6 bg-red-950/40 border border-red-500/30 rounded-2xl text-red-200 text-sm">
@@ -164,63 +161,6 @@ const DriverDashboard = () => {
             </div>
           )}
 
-          {/* Performance & Scorecard Row */}
-          {scorecard && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-                  <span>Scorecard Grade</span>
-                  <Award className="w-4 h-4 text-emerald-400" />
-                </div>
-                <div className="text-2xl font-black text-white">
-                  {scorecard.scorecard?.grade || 'A'} <span className="text-xs font-normal text-emerald-400">({scorecard.scorecard?.tier || 'Tier 1'})</span>
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Composite: {scorecard.scorecard?.composite_score || 90}/100
-                </div>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-                  <span>On-Time Rate</span>
-                  <Clock className="w-4 h-4 text-blue-400" />
-                </div>
-                <div className="text-2xl font-black text-blue-400">
-                  {scorecard.scorecard?.on_time_rate_pct != null ? `${scorecard.scorecard.on_time_rate_pct}%` : 'N/A'}
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Based on completed deliveries
-                </div>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-                  <span>Safety Score</span>
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
-                </div>
-                <div className="text-2xl font-black text-amber-400">
-                  {scorecard.scorecard?.safety_score || 95}/100
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Telematics driver score
-                </div>
-              </div>
-
-              <div className="bg-slate-900 border border-slate-800 rounded-xl p-4">
-                <div className="flex items-center justify-between text-slate-400 text-xs mb-1">
-                  <span>Deliveries</span>
-                  <Truck className="w-4 h-4 text-purple-400" />
-                </div>
-                <div className="text-2xl font-black text-white">
-                  {scorecard.total_deliveries || 0}
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  Rating: ⭐ {scorecard.star_rating || 4.8}
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Assigned Trips Section */}
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -235,7 +175,7 @@ const DriverDashboard = () => {
 
             {/* Scheduled Trips */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <h3 className="text-sm font-semibold text-slate-400">
                 Upcoming Scheduled Trips ({scheduledTrips.length})
               </h3>
               {scheduledTrips.length === 0 ? (
@@ -269,7 +209,7 @@ const DriverDashboard = () => {
 
                       <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
                         <span className="text-xs text-slate-400">
-                          Vehicle: <strong className="text-slate-200">{trip.vehicle_plate || 'TBD'}</strong>
+                          Vehicle: {trip.vehicle_plate ? <span className="plate text-[11px] ml-1">{trip.vehicle_plate}</span> : <strong className="text-slate-200">TBD</strong>}
                         </span>
                         <button
                           disabled={actionLoading || Boolean(activeTrip)}
@@ -289,7 +229,7 @@ const DriverDashboard = () => {
             {/* Delivery History */}
             {pastTrips.length > 0 && (
               <div className="space-y-3 pt-2">
-                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                <h3 className="text-sm font-semibold text-slate-400">
                   Recent Deliveries ({pastTrips.length})
                 </h3>
                 <div className="overflow-x-auto">

@@ -154,15 +154,7 @@ const VehicleManagement = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold mb-2 border border-blue-500/30">
-            <Truck className="w-3.5 h-3.5" /> Fleet Asset Registry
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
-            Vehicle Management System
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Register vehicles, manage fuel & payload specifications, track insurance/PUC renewals, and dispatch statuses.
-          </p>
+          <h1 className="text-2xl font-bold text-white">Vehicles</h1>
         </div>
 
         <div className="flex items-center gap-3">
@@ -209,59 +201,6 @@ const VehicleManagement = () => {
           </button>
         </div>
       )}
-
-      {/* Summary KPI Counters */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-            Total Fleet
-          </div>
-          <div className="text-2xl font-bold text-white">
-            {stats ? stats.total_vehicles : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Active inventory</div>
-        </div>
-
-        <div className="bg-slate-900 border border-emerald-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-400"></span> Available
-          </div>
-          <div className="text-2xl font-bold text-emerald-300">
-            {stats ? stats.available_vehicles : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Ready for dispatch</div>
-        </div>
-
-        <div className="bg-slate-900 border border-blue-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-1 flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span> On Trip
-          </div>
-          <div className="text-2xl font-bold text-blue-300">
-            {stats ? stats.on_trip_vehicles : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Active on delivery</div>
-        </div>
-
-        <div className="bg-slate-900 border border-amber-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1 flex items-center gap-1">
-            <AlertTriangle className="w-3.5 h-3.5" /> Maintenance
-          </div>
-          <div className="text-2xl font-bold text-amber-300">
-            {stats ? stats.in_maintenance_vehicles : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">In workshop</div>
-        </div>
-
-        <div className="bg-slate-900 border border-red-500/20 rounded-2xl p-4 col-span-2 sm:col-span-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-red-400 mb-1 flex items-center gap-1">
-            <ShieldAlert className="w-3.5 h-3.5" /> Compliance Alert
-          </div>
-          <div className="text-2xl font-bold text-red-300">
-            {stats ? stats.compliance_alerts : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Insurance/PUC due &lt;30d</div>
-        </div>
-      </div>
 
       {/* Search & Filter Bar */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between shadow-xl">
@@ -324,7 +263,7 @@ const VehicleManagement = () => {
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-xs uppercase font-semibold text-slate-400 border-b border-slate-800">
+            <thead className="bg-slate-950/60 text-sm font-semibold text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="px-6 py-4">Vehicle Details</th>
                 <th className="px-6 py-4">Category & Fuel</th>
@@ -363,7 +302,7 @@ const VehicleManagement = () => {
                           <div className="font-bold text-white text-sm">
                             {v.make} {v.model} ({v.year})
                           </div>
-                          <div className="text-xs font-mono text-blue-400 font-semibold">
+                          <div className="plate text-[11px] mt-1">
                             {v.license_plate}
                           </div>
                           <div className="text-[11px] text-slate-500">VIN: {v.vin}</div>

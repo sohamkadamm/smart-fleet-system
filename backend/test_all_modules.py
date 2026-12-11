@@ -903,6 +903,14 @@ class TestCompleteFleetSystem(unittest.TestCase):
         self.assertIn("No feasible dispatch plan", res.json()["detail"])
         print("[PASS] VRP savings reported honestly (0% for a single stop); infeasible cargo returns 400.")
 
+    def test_41_driver_cannot_read_fleet_wide_data(self):
+        """Drivers see only their own trips; fleet-wide lists, exports and tracking are manager-only."""
+        for url in ["/api/v1/trips", "/api/v1/reports/export/csv?report_type=drivers",
+                    "/api/v1/gps/live", "/api/v1/performance/leaderboard"]:
+            self.assertEqual(self.client.get(url, headers=self.driver_headers).status_code, 403, url)
+        self.assertEqual(self.client.get("/api/v1/trips/my", headers=self.driver_headers).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/trips", headers=self.mgr_headers).status_code, 200)
+
 if __name__ == "__main__":
     print("\n=======================================================")
     print("   Running Complete Backend Test Suite (Phase 1 to 5)")

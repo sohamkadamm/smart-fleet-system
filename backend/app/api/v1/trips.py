@@ -103,7 +103,7 @@ def list_trips(
     driver_id: Optional[int] = Query(None),
     search: Optional[str] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ):
     query = db.query(Trip)
     if status:
@@ -219,7 +219,8 @@ def create_trip(
             if dur_hrs is None:
                 dur_hrs = route_res.get("duration_hours", 3.0)
             if not geom_str and route_res.get("geometry"):
-                geom_str = json.dumps(route_res["geometry"])
+                g = route_res["geometry"]
+                geom_str = json.dumps(g[::max(1, len(g) // 300)] + g[-1:])  # thinned for the trip list payload
         except Exception:
             pass
 

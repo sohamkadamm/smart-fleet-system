@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
-from app.core.deps import get_db, get_current_user
+from app.core.deps import get_db, get_current_user, get_current_manager_or_admin
 from app.models.user import User
 from app.models.vehicle import Vehicle
 from app.models.driver import Driver
@@ -15,7 +15,7 @@ from app.models.maintenance import MaintenanceRecord
 router = APIRouter(prefix="/reports", tags=["Reports & Data Export Engine"])
 
 @router.get("/summary")
-def get_available_reports(current_user: User = Depends(get_current_user)):
+def get_available_reports(current_user: User = Depends(get_current_manager_or_admin)):
     """Returns directory of downloadable report types."""
     return {
         "available_reports": [
@@ -62,7 +62,7 @@ def get_available_reports(current_user: User = Depends(get_current_user)):
 def export_csv_report(
     report_type: str = Query(..., description="vehicles, drivers, trips, fuel, maintenance, executive_monthly"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ):
     """Generate and stream dynamic CSV report file."""
     output = io.StringIO()

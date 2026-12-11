@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import NotificationDropdown from './NotificationDropdown';
-import { Truck, LogOut, User, ShieldCheck, ShieldAlert, Navigation } from 'lucide-react';
+import { LogOut, User, ShieldCheck, ShieldAlert, Navigation } from 'lucide-react';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
@@ -35,18 +35,17 @@ const Navbar = () => {
   };
 
   return (
-    <header className="h-16 bg-slate-900/90 backdrop-blur border-b border-slate-800 flex items-center justify-between px-6 sticky top-0 z-30">
-      {/* Brand */}
+    <header className="h-16 bg-slate-950/95 backdrop-blur border-b border-slate-800 flex items-center justify-between px-6 sticky top-0 z-30">
+      {/* Brand: a direction board pointing ahead */}
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
-          <Truck className="w-5 h-5 text-white" />
+        <div className="signboard w-10 h-10 rounded-md flex items-center justify-center" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
+            <path d="M12 3.5l6 7h-4v10h-4v-10H6z" />
+          </svg>
         </div>
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-lg text-white tracking-tight">SmartFleet</span>
-            <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">AI Ops</span>
-          </div>
-          <p className="text-xs text-slate-400">Logistics Optimization System</p>
+        <div className="leading-tight">
+          <span className="block font-extrabold text-[1.15rem] text-white tracking-tight">SmartFleet</span>
+          <span className="block text-xs text-slate-400">Fleet operations, India</span>
         </div>
       </div>
 

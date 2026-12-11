@@ -102,13 +102,7 @@ const AdminDashboard = () => {
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <Users className="w-7 h-7 text-blue-400" />
-            User Directory & Access Control
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">
-            Manage system access, assign roles (Admin, Fleet Manager, Driver), and monitor staff status.
-          </p>
+          <h1 className="text-2xl font-bold text-white">Users</h1>
         </div>
 
         <button
@@ -147,63 +141,6 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">
-            Total Users
-          </div>
-          <div className="text-2xl font-bold text-white">
-            {stats ? stats.total_users : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">All accounts in system</div>
-        </div>
-
-        <div className="bg-slate-900 border border-purple-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-purple-400 mb-1 flex items-center gap-1">
-            <ShieldAlert className="w-3.5 h-3.5" /> Admins
-          </div>
-          <div className="text-2xl font-bold text-purple-300">
-            {stats ? stats.admins : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Full system privilege</div>
-        </div>
-
-        <div className="bg-slate-900 border border-blue-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-1 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" /> Managers
-          </div>
-          <div className="text-2xl font-bold text-blue-300">
-            {stats ? stats.fleet_managers : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Fleet & Ops control</div>
-        </div>
-
-        <div className="bg-slate-900 border border-emerald-500/20 rounded-2xl p-4">
-          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1">
-            <Navigation className="w-3.5 h-3.5" /> Drivers
-          </div>
-          <div className="text-2xl font-bold text-emerald-300">
-            {stats ? stats.drivers : '...'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">Field personnel</div>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1 flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Active Rate
-          </div>
-          <div className="text-2xl font-bold text-emerald-300">
-            {stats && stats.total_users > 0
-              ? `${Math.round((stats.active_users / stats.total_users) * 100)}%`
-              : '100%'}
-          </div>
-          <div className="text-xs text-slate-500 mt-1">
-            {stats ? `${stats.active_users} of ${stats.total_users} active` : '...'}
-          </div>
-        </div>
-      </div>
-
       {/* User Management Section */}
       <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
         {/* Table Controls */}
@@ -237,7 +174,7 @@ const AdminDashboard = () => {
         {/* Users Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-xs uppercase font-semibold text-slate-400 border-b border-slate-800">
+            <thead className="bg-slate-950/60 text-sm font-semibold text-slate-400 border-b border-slate-800">
               <tr>
                 <th className="px-6 py-4">User</th>
                 <th className="px-6 py-4">Phone</th>

@@ -10,6 +10,8 @@ from app.models.fuel import FuelLog
 from app.models.maintenance import MaintenanceRecord, ServiceType, MaintenanceStatus
 from app.models.notification import Notification, NotificationType, NotificationSeverity
 from app.core.security import get_password_hash
+from app.services.routing import RoutingService
+import json
 
 logger = logging.getLogger(__name__)
 
@@ -277,8 +279,10 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
         else:
             cargo = CARGO_TYPES[i % len(CARGO_TYPES)]
 
-        dist = round(random.uniform(220.0, 1420.0), 1)
-        duration = round(dist / random.uniform(48.0, 62.0), 1) # Avg 55 km/h on Indian highways
+        # Real road distance, truck duration and geometry from OSRM (cached; haversine fallback offline)
+        route = RoutingService.get_route(orig_hub["lat"], orig_hub["lng"], dest_hub["lat"], dest_hub["lng"], db=db)
+        dist = route["distance_km"]
+        duration = round(route["duration_hours"], 1)
         
         max_allowed = int(min(cargo["weight_range"][1], v.max_payload_kg))
         min_allowed = int(min(cargo["weight_range"][0], max_allowed))
@@ -323,7 +327,10 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
             actual_departure=act_dep,
             estimated_arrival=est_arr,
             actual_arrival=act_arr,
-            notes=f"GST E-Way Bill: {ewb_number}. FASTag enabled for toll plaza auto-clearance."
+            notes=f"GST E-Way Bill: {ewb_number}. FASTag enabled for toll plaza auto-clearance.",
+            origin_lat=orig_hub["lat"], origin_lng=orig_hub["lng"],
+            dest_lat=dest_hub["lat"], dest_lng=dest_hub["lng"],
+            route_geometry=json.dumps(route["geometry"][::max(1, len(route["geometry"]) // 300)] + route["geometry"][-1:]),  # thinned for the trip list payload
         ))
         if t_status == TripStatus.IN_TRANSIT and v.status != VehicleStatus.IN_MAINTENANCE:
             v.status = VehicleStatus.ON_TRIP
@@ -337,6 +344,12 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
     for v in vehicles:
         if v.status == VehicleStatus.ON_TRIP and v.id not in busy_vehicles:
             v.status = VehicleStatus.AVAILABLE
+    # Driver counters come from the seeded trips, not random numbers
+    delivered = db.query(Trip).filter(Trip.status == TripStatus.DELIVERED).all()
+    for d in drivers:
+        mine = [t for t in delivered if t.driver_id == d.id]
+        d.total_trips = len(mine)
+        d.on_time_trips = sum(1 for t in mine if t.actual_arrival <= t.estimated_arrival)
     for d in drivers:
         if d.id in busy_drivers:
             d.status = DriverStatus.ON_DUTY
