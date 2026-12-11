@@ -94,6 +94,8 @@ class VehicleRouteResult(BaseModel):
     route_geometry: Optional[List[List[float]]] = None
 
 class VRPAcademicComparison(BaseModel):
+    plan_diesel_liters: Optional[float] = None
+    plan_co2_kg: Optional[float] = None
     solver_algorithm: str
     baseline_algorithm: str
     or_tools_total_distance_km: float

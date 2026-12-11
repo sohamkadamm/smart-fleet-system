@@ -137,6 +137,24 @@ const RoutePlanner = () => {
               <p className="text-sm text-slate-400 mt-1">
                 Optimised plan: {cmp.or_tools_total_distance_km.toLocaleString('en-IN')} km. Nearest-stop-first plan: {cmp.baseline_total_distance_km.toLocaleString('en-IN')} km.
               </p>
+              <dl className="mt-5 grid grid-cols-3 gap-4 border-t border-slate-800 pt-4">
+                {[
+                  [`${cmp.or_tools_total_distance_km.toLocaleString('en-IN')} km`, 'road distance'],
+                  [`${Math.round(cmp.plan_diesel_liters).toLocaleString('en-IN')} L`, 'diesel, estimated'],
+                  [`${Math.round(cmp.plan_co2_kg).toLocaleString('en-IN')} kg`, 'CO₂ emitted, estimated'],
+                ].map(([v, label]) => (
+                  <div key={label}>
+                    <dd className="font-display text-2xl font-bold text-slate-100 tabular-nums">{v}</dd>
+                    <dt className="text-sm text-slate-500">{label}</dt>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-sm text-emerald-400">
+                {cmp.carbon_emissions_prevented_kg > 0
+                  ? `${Math.round(cmp.carbon_emissions_prevented_kg).toLocaleString('en-IN')} kg of CO₂ avoided compared with the nearest-stop-first plan.`
+                  : 'The nearest-stop-first plan is already the shortest here, so no CO₂ is avoided on this run.'}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">Estimate: a loaded truck burns about 27 L of diesel per 100 km; each litre emits about 2.68 kg of CO₂.</p>
             </div>
           )}
 

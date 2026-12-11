@@ -204,9 +204,11 @@ class VRPSolver:
 
         saved_km = round(max(0.0, baseline_dist - total_or_distance), 1)
         savings_pct = round((saved_km / max(1.0, baseline_dist)) * 100, 1)
-        fuel_saved_l = round(saved_km * 0.27, 1) # Commercial truck 27 L/100km
+        L_PER_KM, CO2_KG_PER_L = 0.27, 2.68  # loaded truck ~27 L/100 km; burning 1 L of diesel emits ~2.68 kg CO2
+        fuel_saved_l = round(saved_km * L_PER_KM, 1)
         cost_saved_inr = round(fuel_saved_l * 89.62, 2)
-        co2_prevented_kg = round(fuel_saved_l * 2.68, 1)
+        co2_prevented_kg = round(fuel_saved_l * CO2_KG_PER_L, 1)
+        plan_diesel_l = round(total_or_distance * L_PER_KM, 1)
 
         academic_comparison = {
             "solver_algorithm": "Google OR-Tools (Guided Local Search Metaheuristic)",
@@ -218,6 +220,8 @@ class VRPSolver:
             "diesel_saved_liters": fuel_saved_l,
             "operating_cost_saved_inr": cost_saved_inr,
             "carbon_emissions_prevented_kg": co2_prevented_kg,
+            "plan_diesel_liters": plan_diesel_l,
+            "plan_co2_kg": round(plan_diesel_l * CO2_KG_PER_L, 1),
             "summary": (
                 f"OR-Tools route is {savings_pct}% shorter ({saved_km} km) than greedy dispatch, "
                 f"saving about ₹{cost_saved_inr:,.0f} in diesel."
