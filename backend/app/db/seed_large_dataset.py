@@ -330,6 +330,20 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
         trips_created += 1
     db.commit()
 
+    # Sync statuses with real trips: ON_TRIP/ON_DUTY only if an IN_TRANSIT trip exists
+    in_transit = db.query(Trip).filter(Trip.status == TripStatus.IN_TRANSIT).all()
+    busy_vehicles = {t.vehicle_id for t in in_transit}
+    busy_drivers = {t.driver_id for t in in_transit}
+    for v in vehicles:
+        if v.status == VehicleStatus.ON_TRIP and v.id not in busy_vehicles:
+            v.status = VehicleStatus.AVAILABLE
+    for d in drivers:
+        if d.id in busy_drivers:
+            d.status = DriverStatus.ON_DUTY
+        elif d.status == DriverStatus.ON_DUTY:
+            d.status = DriverStatus.AVAILABLE
+    db.commit()
+
     # 5. Indian Fuel & Energy Logs (INR Rates)
     # Diesel: ~₹89.50/L, CNG: ~₹78.00/kg, EV: ~₹9.50/kWh
     for v_idx, v in enumerate(vehicles):

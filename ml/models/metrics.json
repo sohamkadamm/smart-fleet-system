@@ -1,7 +1,7 @@
 {
   "model_name": "RandomForestClassifier",
-  "dataset_name": "Scania Trucks APS Sensor Benchmark & Fleet Telematics",
-  "benchmark_id": "UCI-421 / IDA Challenge",
+  "dataset_name": "Synthetic fleet telematics (calibrated to Scania APS failure patterns)",
+  "benchmark_id": "Synthetic 10,000 rows; cost metric from Scania IDA 2016",
   "test_samples": 2000,
   "class_balance_test": {
     "negative_normal": 1646,

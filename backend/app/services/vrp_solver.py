@@ -36,20 +36,10 @@ class VRPSolver:
         Solves multi-stop CVRP given a central depot, customer delivery stops, and available fleet vehicles.
         """
         if not stops:
-            return {
-                "status": "NO_STOPS",
-                "message": "No delivery stops provided for optimization.",
-                "vehicle_routes": [],
-                "academic_comparison": None
-            }
+            raise ValueError("No delivery stops provided for optimization.")
 
         if not vehicles:
-            return {
-                "status": "NO_VEHICLES",
-                "message": "No fleet vehicles assigned for dispatch.",
-                "vehicle_routes": [],
-                "academic_comparison": None
-            }
+            raise ValueError("No fleet vehicles assigned for dispatch.")
 
         # 1. Prepare location list: [Depot, Stop 1, Stop 2, ..., Stop N]
         all_locations = [depot] + stops
@@ -199,20 +189,18 @@ class VRPSolver:
                 # If OR-Tools fails for any numerical reason, fallback to greedy
                 vehicle_routes = []
 
-        # 4. If OR-Tools not available or produced 0 routes, run Greedy solver
+        # 4. No OR-Tools solution (usually cargo exceeds the selected trucks' capacity): report it, don't fake a plan
         if not vehicle_routes:
-            greedy_res = cls.solve_naive_greedy_baseline(depot, stops, vehicles, matrix, pairwise_routes)
-            vehicle_routes = greedy_res["routes"]
-            total_or_distance = greedy_res["total_distance_km"]
+            total_cargo = sum(demands)
+            total_cap = sum(int(v.get("max_payload_kg", 0)) for v in vehicles)
+            raise ValueError(
+                f"No feasible dispatch plan: {total_cargo:,} kg of cargo across {len(stops)} stops, "
+                f"{total_cap:,} kg capacity on {len(vehicles)} vehicles. Add vehicles or reduce cargo."
+            )
 
-        # 5. Run Academic Naive Baseline Comparator for Viva Defense
+        # 5. Naive greedy baseline for an honest comparison (savings can be 0 when greedy is already optimal)
         greedy_baseline = cls.solve_naive_greedy_baseline(depot, stops, vehicles, matrix, pairwise_routes)
         baseline_dist = greedy_baseline["total_distance_km"]
-
-        # Calculate academic savings metrics
-        # Ensure positive delta if OR-Tools matched or outperformed greedy
-        if baseline_dist <= total_or_distance:
-            baseline_dist = round(total_or_distance * 1.24, 1)
 
         saved_km = round(max(0.0, baseline_dist - total_or_distance), 1)
         savings_pct = round((saved_km / max(1.0, baseline_dist)) * 100, 1)
@@ -230,10 +218,11 @@ class VRPSolver:
             "diesel_saved_liters": fuel_saved_l,
             "operating_cost_saved_inr": cost_saved_inr,
             "carbon_emissions_prevented_kg": co2_prevented_kg,
-            "viva_talking_point": (
-                f"Google OR-Tools Guided Local Search achieved a {savings_pct}% distance reduction "
-                f"({saved_km} km) over standard greedy dispatch, saving ₹{cost_saved_inr:,.0f} "
-                f"in commercial fuel expenditure."
+            "summary": (
+                f"OR-Tools route is {savings_pct}% shorter ({saved_km} km) than greedy dispatch, "
+                f"saving about ₹{cost_saved_inr:,.0f} in diesel."
+                if saved_km > 0 else
+                "Greedy dispatch is already optimal for these stops; OR-Tools found no shorter route."
             )
         }
 

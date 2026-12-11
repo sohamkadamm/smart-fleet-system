@@ -298,12 +298,15 @@ def optimize_capacitated_vehicle_routing(
             for v in vehicles_db
         ]
 
-    result = VRPSolver.solve_cvrp(
-        depot=depot,
-        stops=resolved_stops,
-        vehicles=vehicles_data,
-        db=db
-    )
+    try:
+        result = VRPSolver.solve_cvrp(
+            depot=depot,
+            stops=resolved_stops,
+            vehicles=vehicles_data,
+            db=db
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     return result
 

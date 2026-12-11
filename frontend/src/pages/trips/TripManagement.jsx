@@ -46,7 +46,8 @@ const TripManagement = () => {
         }),
         apiClient.get('/trips/stats/summary'),
         apiClient.get('/vehicles'),
-        apiClient.get('/drivers'),
+        // Drivers get 403 on /drivers; don't let that block the whole page
+        apiClient.get('/drivers').catch(() => ({ data: [] })),
       ]);
       setTrips(tRes.data);
       setStats(sRes.data);

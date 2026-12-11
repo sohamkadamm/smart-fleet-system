@@ -5,7 +5,7 @@ All notable changes to the **AI-Powered Smart Fleet Management & Logistics Optim
 ## [Phase 5] - Real Scikit-Learn Machine Learning for Predictive Maintenance
 
 ### Machine Learning Pipeline & Benchmark Model (5.1 & 6.1)
-- **Scania APS Failure Benchmark**: Created `ml/train_predictive_maintenance.py` training a `RandomForestClassifier` (100 estimators, balanced class weights) on heavy commercial truck sensor telemetry and Scania Air Pressure System (APS) failure distributions (UCI-421).
+- **Scania APS Failure Benchmark**: Created `ml/train_predictive_maintenance.py` training a `RandomForestClassifier` (100 estimators, balanced class weights) on a synthetic 10,000-row telematics dataset modelled on Scania Air Pressure System (APS) failure patterns (reference: UCI-421; real Scania data not used).
 - **Industrial Challenge Cost Metric**: Optimized for the Scania evaluation metric ($10 \times FP + 500 \times FN$), achieving a 47.7% cost reduction compared to baseline.
 - **Model Artifacts & Metrics**: Saved `predictive_maintenance_rf.joblib`, `preprocessor.joblib`, and `metrics.json` into `ml/models/`.
 - **Jupyter Notebook**: Created `ml/notebooks/01_predictive_maintenance_aps.ipynb` documenting exploratory data analysis, class balance, preprocessing, baseline comparison, and evaluation.

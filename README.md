@@ -1,3 +1,4 @@
+
 # AI-Powered Smart Fleet Management & Logistics Optimization System
 
 A centralized, enterprise-grade Fleet Management System built with **FastAPI (Python)** and **React.js + Tailwind CSS**, incorporating predictive analytics, real-time simulated GPS tracking, driver scoring, automated compliance alerts, and executive business intelligence.
@@ -30,6 +31,8 @@ A centralized, enterprise-grade Fleet Management System built with **FastAPI (Py
 Double-click:
 `run_all.bat`
 
+On first run it creates `backend\.env` from `.env.example` and seeds the demo data automatically (needs internet for `pip install`).
+
 ---
 
 ### Option B: Manual Command Line Launch
@@ -38,9 +41,12 @@ Double-click:
 ```powershell
 cd backend
 python -m pip install -r requirements.txt
-alembic upgrade head
+copy .env.example .env     # first time only; change SECRET_KEY for any real deployment
+python seed.py             # creates tables + demo accounts (skips if data already exists)
 python run.py
 ```
+* Reset demo data at any time: `python seed.py --reset`
+* Tables are created automatically on startup; the Alembic migrations are not needed for a fresh setup.
 * **API Server:** http://localhost:8000
 * **Interactive Swagger Docs:** http://localhost:8000/docs
 
@@ -66,11 +72,14 @@ npm run dev
 
 ## 🧪 Running Automated Test Suite
 
-To run the automated verification suite covering all 12 modules, security controls, role-based access, and lifecycle state machines (27 tests):
+To run the automated verification suite covering all 12 modules, security controls, role-based access, and lifecycle state machines (40 tests):
 ```powershell
 cd backend
+$env:DATABASE_URL = "sqlite:///./test_fleet.db"   # keep tests away from the demo database
 python test_all_modules.py -v
+Remove-Item Env:DATABASE_URL
 ```
+The tests create and edit records, so never run them against the `fleet.db` you demo from.
 
 ---
 

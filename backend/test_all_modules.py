@@ -859,6 +859,50 @@ class TestCompleteFleetSystem(unittest.TestCase):
         self.assertIn("coaching_tips", card_data["scorecard"])
         print("[PASS] [Phase 3.2] Driver multi-factor performance ranking & coaching engine verified.")
 
+    def test_39_overlapping_booking_and_duplicate_code_rejected(self):
+        """Same vehicle/driver cannot be scheduled twice in one window; duplicate trip code returns 400, not 500."""
+        import uuid
+        from app.models.vehicle import Vehicle, VehicleStatus
+        from app.models.driver import Driver, DriverStatus
+        db = SessionLocal()
+        v = db.query(Vehicle).filter(Vehicle.status == VehicleStatus.AVAILABLE).first()
+        d = db.query(Driver).filter(Driver.status == DriverStatus.AVAILABLE, Driver.is_active == True).first()
+        v_id, d_id = v.id, d.id
+        db.close()
+        uid = uuid.uuid4().hex[:6].upper()
+        body = {"origin": "Pune", "destination": "Nagpur", "cargo_type": "FMCG", "cargo_weight_kg": 500.0,
+                "distance_km": 700.0, "estimated_duration_hours": 12.0, "vehicle_id": v_id, "driver_id": d_id,
+                "scheduled_departure": "2099-01-01T08:00:00", "estimated_arrival": "2099-01-01T20:00:00"}
+        first = self.client.post("/api/v1/trips", json={**body, "trip_code": f"OVL-A-{uid}"}, headers=self.mgr_headers)
+        self.assertEqual(first.status_code, 201)
+        clash = self.client.post("/api/v1/trips", json={**body, "trip_code": f"OVL-B-{uid}",
+                                 "scheduled_departure": "2099-01-01T12:00:00", "estimated_arrival": "2099-01-02T01:00:00"}, headers=self.mgr_headers)
+        self.assertEqual(clash.status_code, 400)
+        dup = self.client.post("/api/v1/trips", json={**body, "trip_code": f"ovl-a-{uid}",
+                               "scheduled_departure": "2099-02-01T08:00:00", "estimated_arrival": "2099-02-01T20:00:00"}, headers=self.mgr_headers)
+        self.assertEqual(dup.status_code, 400)
+        later = self.client.post("/api/v1/trips", json={**body, "trip_code": f"OVL-C-{uid}",
+                                 "scheduled_departure": "2099-01-02T08:00:00", "estimated_arrival": "2099-01-02T20:00:00"}, headers=self.mgr_headers)
+        self.assertEqual(later.status_code, 201, "Non-overlapping trip for same vehicle must still be allowed")
+        for t in (first.json(), later.json()):
+            self.client.patch(f"/api/v1/trips/{t['id']}/status", json={"status": "CANCELLED"}, headers=self.mgr_headers)
+        print("[PASS] Overlapping booking and duplicate trip code rejected with 400.")
+
+    def test_40_vrp_savings_not_inflated(self):
+        """A single stop has nothing to optimise, so reported savings must be 0 (no fabricated baseline)."""
+        res = self.client.post("/api/v1/ai/optimize-vrp", json={
+            "depot_name": "Mumbai (JNPT)", "stops": [{"name": "Pune", "cargo_weight_kg": 500}]}, headers=self.mgr_headers)
+        self.assertEqual(res.status_code, 200)
+        comp = res.json()["academic_comparison"]
+        self.assertEqual(comp["distance_saved_km"], 0.0)
+        self.assertEqual(comp["or_tools_total_distance_km"], comp["baseline_total_distance_km"])
+        # Cargo far beyond fleet capacity must give a clear 400, not a 500 or a fake plan
+        res = self.client.post("/api/v1/ai/optimize-vrp", json={
+            "depot_name": "Mumbai (JNPT)", "stops": [{"name": "Pune", "cargo_weight_kg": 999999}]}, headers=self.mgr_headers)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("No feasible dispatch plan", res.json()["detail"])
+        print("[PASS] VRP savings reported honestly (0% for a single stop); infeasible cargo returns 400.")
+
 if __name__ == "__main__":
     print("\n=======================================================")
     print("   Running Complete Backend Test Suite (Phase 1 to 5)")

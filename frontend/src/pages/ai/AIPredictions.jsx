@@ -202,6 +202,7 @@ const AIPredictions = () => {
       setVrpResult(res.data);
     } catch (err) {
       console.error("VRP Solver error:", err);
+      alert(err.response?.data?.detail || 'Route optimization failed. Please try again.');
     } finally {
       setVrpLoading(false);
     }
@@ -359,7 +360,7 @@ const AIPredictions = () => {
                       </span>
                     </h3>
                     <p className="text-xs text-slate-400">
-                      Benchmark: {modelMetrics.dataset_name} ({modelMetrics.benchmark_id})
+                      Data: {modelMetrics.dataset_name} ({modelMetrics.benchmark_id})
                     </p>
                   </div>
                 </div>
@@ -795,7 +796,7 @@ const AIPredictions = () => {
                         <TrendingUp className="w-4 h-4" />
                       </div>
                       <div>
-                        <h4 className="text-sm font-bold text-white">Academic Optimization Benchmark (Viva Defense)</h4>
+                        <h4 className="text-sm font-bold text-white">OR-Tools vs Greedy Baseline</h4>
                         <p className="text-[11px] text-slate-400">
                           {vrpResult.academic_comparison.solver_algorithm} vs {vrpResult.academic_comparison.baseline_algorithm}
                         </p>
@@ -839,7 +840,7 @@ const AIPredictions = () => {
 
                   <div className="p-3 bg-slate-950/80 rounded-xl border border-slate-800 text-xs text-slate-300 flex items-start gap-2">
                     <Sparkles className="w-4 h-4 text-purple-400 mt-0.5 flex-shrink-0" />
-                    <span>{vrpResult.academic_comparison.viva_talking_point}</span>
+                    <span>{vrpResult.academic_comparison.summary}</span>
                   </div>
                 </div>
               )}

@@ -16,7 +16,7 @@ except ImportError:
 class FleetAIEngine:
     """
     AI & Predictive Analytics Engine for Commercial Logistics:
-    - Scikit-Learn Predictive Component Failure Model (Random Forest on Scania APS Benchmark & Fleet Telematics)
+    - Scikit-Learn Predictive Component Failure Model (Random Forest on synthetic fleet telematics calibrated to Scania APS)
     - Rule-based baseline failure risk comparator
     - Trip Fuel & Carbon Forecaster (INR ₹ Pricing)
     - Multi-criteria route evaluation (Indian National Highway Corridors)
@@ -58,8 +58,8 @@ class FleetAIEngine:
         # Fallback structured metrics if artifacts not yet generated
         return {
             "model_name": "RandomForestClassifier",
-            "dataset_name": "Scania Trucks APS Sensor Benchmark & Fleet Telematics",
-            "benchmark_id": "UCI-421 / IDA Challenge",
+            "dataset_name": "Synthetic fleet telematics (calibrated to Scania APS failure patterns)",
+            "benchmark_id": "Synthetic 10,000 rows; cost metric from Scania IDA 2016",
             "test_samples": 2000,
             "class_balance_test": {"negative_normal": 1646, "positive_failure": 354},
             "metrics": {
@@ -101,7 +101,7 @@ class FleetAIEngine:
     ) -> Dict[str, Any]:
         """
         Dual-mode maintenance failure prediction:
-        1. Evaluates a trained Scikit-Learn Random Forest Classifier (Scania APS benchmark distribution).
+        1. Evaluates a trained Scikit-Learn Random Forest Classifier (synthetic telematics data calibrated to Scania APS).
         2. Evaluates the original rule-based heuristic as a transparent academic baseline.
         """
         current_year = datetime.now().year
@@ -220,7 +220,7 @@ class FleetAIEngine:
             "top_contributing_factors": top_factors,
             "model_info": {
                 "algorithm": "RandomForestClassifier (100 Estimators)",
-                "training_dataset": "Scania Trucks APS Sensor Benchmark & Fleet Telematics",
+                "training_dataset": "Synthetic fleet telematics (calibrated to Scania APS failure patterns)",
                 "cost_optimization": "Scania Challenge Cost Metric (500x FN penalty)",
                 "evaluated_roc_auc": 0.7884
             }

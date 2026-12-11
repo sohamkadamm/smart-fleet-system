@@ -76,7 +76,7 @@ def compute_scania_cost(fp, fn):
 def train_and_evaluate():
     print("=" * 60)
     print("  Training Scikit-Learn Predictive Maintenance Pipeline")
-    print("  Dataset: Scania Trucks APS Sensor Benchmark & Fleet Telematics")
+    print("  Dataset: Synthetic fleet telematics (calibrated to Scania APS failure patterns)")
     print("=" * 60)
     
     # Define directories
@@ -159,8 +159,8 @@ def train_and_evaluate():
     
     metrics = {
         "model_name": "RandomForestClassifier",
-        "dataset_name": "Scania Trucks APS Sensor Benchmark & Fleet Telematics",
-        "benchmark_id": "UCI-421 / IDA Challenge",
+        "dataset_name": "Synthetic fleet telematics (calibrated to Scania APS failure patterns)",
+        "benchmark_id": "Synthetic 10,000 rows; cost metric from Scania IDA 2016",
         "test_samples": int(len(y_test)),
         "class_balance_test": {
             "negative_normal": int((y_test == 0).sum()),
@@ -208,7 +208,7 @@ def train_and_evaluate():
     with open(metrics_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
         
-    print("\n--- Training Results on Official Test Set ---")
+    print("\n--- Training Results on Held-out 20% Test Set ---")
     print(f"Accuracy:  {rf_acc*100:.2f}%")
     print(f"ROC-AUC:   {rf_roc:.4f}")
     print(f"Precision: {rf_prec:.4f}")

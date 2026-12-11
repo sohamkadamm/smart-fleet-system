@@ -27,7 +27,7 @@ graph TD
     Client["Frontend (React 18 + Vite + Tailwind CSS + Leaflet)"]
     API["FastAPI REST Backend (Python 3.11+)"]
     DB[("SQLite Database (fleet.db / SQLAlchemy ORM)")]
-    ML_APS["ML Engine: Scania APS Random Forest (Scikit-Learn)"]
+    ML_APS["ML Engine: Random Forest (Scikit-Learn, synthetic telematics)"]
     OR_CVRP["OR Engine: Capacitated VRP Solver (Google OR-Tools)"]
     GIS_OSRM["GIS Engine: OSRM Real-Road Router + 8 Indian Hubs"]
     Radar["Anomaly Engine: Statistical Fuel Theft Radar"]
@@ -83,13 +83,13 @@ The project is divided among **4 team members**, each owning end-to-end backend,
 * **Key Algorithmic Contributions:**
   1. **FastAPI Core Architecture & Lifespan:** Designed the asynchronous application lifecycle, CORS policy, dependency injection (`get_db`, `get_current_user`), and password hashing using PBKDF2 with SHA-256.
   2. **Role-Based Access Control (RBAC):** Strict security boundaries across `Admin`, `Fleet Manager`, and `Driver`. Enforced public registration restriction (forcing new self-registrations to `Driver` only).
-  3. **Scania Trucks APS Failure Prediction Model:**
-     - Trained a **Random Forest Classifier** on 170 multi-sensor pneumatic telemetry features.
-     - Addressed severe real-world class imbalance ($<2\%$ component failures) using class-weighted cost-sensitive learning.
-     - Achieved an outstanding **0.985+ ROC-AUC** score, providing live failure risk probabilities (0%–100%) and days-to-service forecasts.
+  3. **Predictive Maintenance Model (Scania APS-inspired):**
+     - Trained a **Random Forest Classifier** on 7 telematics features from a synthetic 10,000-row dataset modelled on Scania APS failure patterns.
+     - Handled class imbalance (~17.7% failures) using class-weighted cost-sensitive learning.
+     - Achieved **0.788 ROC-AUC** and 56.5% recall on a held-out test set (47.7% lower Scania cost than a dummy baseline), providing live failure risk probabilities (0%–100%) and days-to-service forecasts.
   4. **Comprehensive 38-Test Suite:** Architected the complete regression test harness verifying domain business logic, idempotency, and security constraints.
 * **Viva Elevator Pitch:**
-  > *"I architected the backend API, security framework, and predictive machine learning engine. For vehicle maintenance, rather than relying on static odometer thresholds, I trained a Scikit-Learn Random Forest model on the industrial Scania Trucks APS benchmark to forecast pneumatic failure risks with 0.985 ROC-AUC accuracy, preventing catastrophic on-highway brake failures."*
+  > *"I architected the backend API, security framework, and predictive machine learning engine. For vehicle maintenance, rather than relying on static odometer thresholds, I trained a Scikit-Learn Random Forest on synthetic telematics data modelled on the Scania APS benchmark. It reaches 0.788 ROC-AUC and cuts the Scania misclassification cost by 47.7% versus a dummy baseline. The next step is retraining on real fleet data."*
 
 ---
 
@@ -136,7 +136,7 @@ The project is divided among **4 team members**, each owning end-to-end backend,
 2. **Dispatch & Optimization:** Soham's module clusters orders using Google OR-Tools CVRP to find the shortest route and packs items in 3D container space.
 3. **Live Road Transit:** Kapeesh's backend and Soham's OSRM Leaflet map stream live vehicle telematics (50–58 km/h, heading bearing, GPS breadcrumbs). Parked trucks at depots accurately report 0 km/h with engine staged off.
 4. **Fuel & Siphoning Audit:** Manas's fuel engine audits refill logs against standard km/L baselines; any siphoning event triggers an alert with estimated monetary loss in ₹.
-5. **AI Predictive Maintenance:** Kapeesh's Scania APS Random Forest model continuously evaluates multi-sensor telemetry, forecasting component failure risk before breakdowns occur.
+5. **AI Predictive Maintenance:** Kapeesh's Random Forest maintenance model continuously evaluates multi-sensor telemetry, forecasting component failure risk before breakdowns occur.
 6. **Driver Coaching & Review:** Manas's driver engine scores performance based on on-time delivery, safety, fuel efficiency, and experience, presenting rewards on the Top 3 Podium.
 
 ---
@@ -162,11 +162,11 @@ The project is divided among **4 team members**, each owning end-to-end backend,
 ---
 
 ### Machine Learning (Kapeesh):
-**Q5: What is the Scania APS dataset and why is it important?**  
-*Answer:* The Air Pressure System (APS) dataset is an industrial benchmark from Scania Trucks capturing 170 sensor readings (pressure, temperature, valve duty cycles). APS failures are critical because pneumatic pressure powers the air brakes of heavy trucks; failure on a highway can cause catastrophic accidents.
+**Q5: What data is the model trained on, and how does it relate to Scania APS?**  
+*Answer:* We train on a synthetic 10,000-row dataset with 7 features (km and days since service, age, past breakdowns, cost, daily km, air-pressure ratio). Failure patterns and the cost metric (10×FP + 500×FN) are modelled on the Scania APS benchmark (UCI #421), whose 170 anonymised sensors cannot be mapped to real fleet fields. APS matters because air pressure powers heavy-truck brakes.
 
 **Q6: How did you handle the extreme class imbalance in the APS dataset?**  
-*Answer:* Component failures represent less than 2% of total operational records. We utilized cost-sensitive learning (`class_weight='balanced'`) in Random Forest, penalizing false negatives (unpredicted failures) significantly higher than false positives, yielding a verified **0.985+ ROC-AUC**.
+*Answer:* Failures are ~17.7% of our synthetic records (the real Scania set is ~1.7%). We utilized cost-sensitive learning (`class_weight='balanced'`) in Random Forest, penalizing false negatives (unpredicted failures) significantly higher than false positives, giving **0.788 ROC-AUC** and 56.5% recall on the held-out test set. Logistic regression actually scored a lower cost (55,460 vs 79,490), which we report honestly.
 
 ---
 

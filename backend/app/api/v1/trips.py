@@ -164,6 +164,26 @@ def create_trip(
             detail=f"Selected driver {driver.full_name}'s license expired on {driver.license_expiry}."
         )
 
+    trip_code = trip_in.trip_code.strip().upper()
+    if db.query(Trip).filter(Trip.trip_code == trip_code).first():
+        raise HTTPException(status_code=400, detail=f"Trip code {trip_code} already exists.")
+
+    # Reject overlapping SCHEDULED/IN_TRANSIT trips for the same vehicle or driver (DB stores naive datetimes)
+    new_start = trip_in.scheduled_departure.replace(tzinfo=None)
+    new_end = trip_in.estimated_arrival.replace(tzinfo=None)
+    clash = db.query(Trip).filter(
+        Trip.status.in_([TripStatus.SCHEDULED, TripStatus.IN_TRANSIT]),
+        (Trip.vehicle_id == vehicle.id) | (Trip.driver_id == driver.id),
+        Trip.scheduled_departure < new_end,
+        Trip.estimated_arrival > new_start,
+    ).first()
+    if clash:
+        who = f"Vehicle {vehicle.license_plate}" if clash.vehicle_id == vehicle.id else f"Driver {driver.full_name}"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{who} is already booked on trip {clash.trip_code} during this time window."
+        )
+
     # Resolve coordinates if not provided
     orig_lat = trip_in.origin_lat
     orig_lng = trip_in.origin_lng
@@ -209,7 +229,7 @@ def create_trip(
         dur_hrs = 3.0
 
     trip = Trip(
-        trip_code=trip_in.trip_code.strip().upper(),
+        trip_code=trip_code,
         origin=trip_in.origin.strip(),
         destination=trip_in.destination.strip(),
         cargo_type=trip_in.cargo_type.strip(),
@@ -275,9 +295,23 @@ def update_trip_status(
             detail=f"Invalid status transition from {old_status.value} to {new_status.value}."
         )
 
-    trip.status = new_status
     vehicle = trip.vehicle
     driver = trip.driver
+
+    # A truck/driver already out on another trip (or in the workshop) can't start this one
+    if new_status == TripStatus.IN_TRANSIT and old_status != TripStatus.IN_TRANSIT:
+        if vehicle and vehicle.status != VehicleStatus.AVAILABLE:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Vehicle {vehicle.license_plate} is not available (current status: {vehicle.status.value})."
+            )
+        if driver and driver.status != DriverStatus.AVAILABLE:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Driver {driver.full_name} is not available (current status: {driver.status.value})."
+            )
+
+    trip.status = new_status
 
     if new_status == TripStatus.IN_TRANSIT and old_status != TripStatus.IN_TRANSIT:
         trip.actual_departure = datetime.utcnow()

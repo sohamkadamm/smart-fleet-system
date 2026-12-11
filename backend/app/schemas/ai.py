@@ -103,7 +103,7 @@ class VRPAcademicComparison(BaseModel):
     diesel_saved_liters: float
     operating_cost_saved_inr: float
     carbon_emissions_prevented_kg: float
-    viva_talking_point: str
+    summary: str
 
 class VRPOptimizationResponse(BaseModel):
     status: str
