@@ -186,6 +186,12 @@ def update_user_status_or_role(
             detail="You cannot demote your own administrator account."
         )
 
+    if target_user.id == admin.id and status_update.is_active is False:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot deactivate your own administrator account."
+        )
+
     if status_update.role is not None:
         target_user.role = status_update.role
     if status_update.is_active is not None:

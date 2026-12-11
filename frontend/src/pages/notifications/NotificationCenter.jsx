@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { utc } from '../../utils/time';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/client';
 import {
@@ -153,7 +154,7 @@ const NotificationCenter = () => {
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white">{n.title}</h3>
                 <span className="text-xs text-slate-500">
-                  {new Date(n.created_at).toLocaleString()}
+                  {utc(n.created_at).toLocaleString('en-IN')}
                 </span>
               </div>
 

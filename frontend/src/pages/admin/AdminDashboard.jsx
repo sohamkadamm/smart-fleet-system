@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { utc } from '../../utils/time';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../api/client';
 import {
@@ -263,7 +264,7 @@ const AdminDashboard = () => {
                       </td>
 
                       <td className="px-6 py-4 text-xs text-slate-400">
-                        {new Date(u.created_at).toLocaleDateString(undefined, {
+                        {utc(u.created_at).toLocaleDateString(undefined, {
                           month: 'short',
                           day: 'numeric',
                           year: 'numeric',
@@ -274,13 +275,12 @@ const AdminDashboard = () => {
                         <button
                           disabled={isSelf || isUpdating}
                           onClick={() => handleStatusToggle(u.id, u.is_active)}
-                          className={`text-xs font-medium px-3 py-1.5 rounded-lg border transition-all ${
-                            u.is_active
-                              ? 'bg-red-500/10 hover:bg-red-500/20 text-red-300 border-red-500/30'
-                              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                          } ${isSelf ? 'opacity-40 cursor-not-allowed' : ''}`}
+                          title={isSelf ? "You can't deactivate your own account" : undefined}
+                          className={`text-sm underline underline-offset-4 decoration-slate-700 ${
+                            u.is_active ? 'text-slate-400 hover:text-red-400 hover:decoration-red-400' : 'text-blue-400'
+                          } ${isSelf ? 'invisible' : ''}`}
                         >
-                          {isUpdating ? '...' : u.is_active ? 'Deactivate' : 'Activate'}
+                          {isUpdating ? '…' : u.is_active ? 'Deactivate' : 'Activate'}
                         </button>
                       </td>
                     </tr>

@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { utc } from '../../utils/time';
 import { Link } from 'react-router-dom';
 import apiClient from '../../api/client';
 import { AlertTriangle, Clock, Wrench, UserCheck, ShieldAlert } from 'lucide-react';
 
-// Backend stores naive UTC datetimes; without the Z the browser would read them as local time.
-const utc = (s) => new Date(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : `${s}Z`);
 const days = (d) => Math.ceil((new Date(d) - new Date()) / 86400000);
 const fmt = (d) => d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -59,19 +58,23 @@ const Overview = () => {
 
   return (
     <div className="space-y-8 max-w-5xl">
-      <h1 className="text-2xl font-bold text-white">Overview</h1>
+      <h1>Overview</h1>
+      <p>
+        {items.length === 0 ? 'Nothing needs you today.' : `${items.length} ${items.length === 1 ? 'thing needs' : 'things need'} you today`}
+        {departing.length > 0 && `, and ${departing.length} ${departing.length === 1 ? 'truck leaves' : 'trucks leave'} in the next 24 hours.`}
+      </p>
 
-      <div className="grid grid-cols-3 gap-4">
-        {numbers.map(([label, n]) => (
-          <div key={label} className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-            <div className="text-3xl font-bold text-white">{n}</div>
-            <div className="text-slate-400 mt-1">{label}</div>
+      <div className="grid grid-cols-3 border-y border-slate-800">
+        {numbers.map(([label, n], i) => (
+          <div key={label} className={`py-5 ${i ? 'pl-6 border-l border-slate-800' : ''}`}>
+            <div className="font-display font-extrabold text-[4.5rem] leading-none tracking-[-0.05em] text-blue-400">{n}</div>
+            <div className="font-mono text-[0.72rem] tracking-[0.14em] uppercase text-slate-400 mt-3">{label}</div>
           </div>
         ))}
       </div>
 
       <section>
-        <h2 className="text-lg font-semibold text-white mb-3">Needs attention ({items.length})</h2>
+        <h2 className="text-white mb-3">Needs attention ({items.length})</h2>
         {items.length === 0 ? (
           <p className="text-slate-400">Nothing needs attention. All documents are valid and no trip is overdue.</p>
         ) : (
@@ -89,7 +92,7 @@ const Overview = () => {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold text-white mb-3">Departing in the next 24 hours ({departing.length})</h2>
+        <h2 className="text-white mb-3">Departing in the next 24 hours ({departing.length})</h2>
         {departing.length === 0 ? (
           <p className="text-slate-400">No departures scheduled. <Link to="/trips" className="text-blue-400 underline">Create a trip</Link></p>
         ) : (

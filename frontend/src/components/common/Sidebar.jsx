@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Users, Truck, UserCheck, MapPin, Fuel, Wrench, FileSpreadsheet, LayoutDashboard, Route } from 'lucide-react';
 
 const Sidebar = () => {
   const { user } = useAuth();
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
   if (!user) return null;
 
   const navSections = [
@@ -46,7 +51,7 @@ const Sidebar = () => {
 
           return (
             <div key={sIdx} className="space-y-0.5">
-              <div className="px-3 pb-1.5 text-[0.8rem] font-semibold text-slate-500">
+              <div className="px-3 pb-2 font-mono text-[0.68rem] tracking-[0.14em] uppercase text-slate-500">
                 {section.title}
               </div>
               {visibleItems.map((item, iIdx) => {
@@ -56,16 +61,16 @@ const Sidebar = () => {
                     key={iIdx}
                     to={item.path}
                     className={({ isActive }) =>
-                      `group flex items-center gap-3 px-3 py-2 rounded-md text-[0.9rem] font-semibold transition-colors ${
+                      `group flex items-center gap-3 px-3 py-2 text-[0.92rem] font-medium transition-colors ${
                         isActive
                           ? 'signboard-sm'
-                          : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                          : 'text-slate-300 hover:bg-slate-900 hover:text-slate-100'
                       }`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                        <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${isActive ? 'text-blue-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
                         <span className="truncate">{item.name}</span>
                       </>
                     )}
@@ -76,6 +81,10 @@ const Sidebar = () => {
           );
         })}
       </nav>
+      {/* Local fleet time, the way a control room shows it */}
+      <div className="mt-auto px-6 py-4 border-t border-slate-800 font-mono text-[0.7rem] tracking-[0.1em] text-slate-500">
+        INDIA_<span className="text-blue-400">{now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' })}</span> IST
+      </div>
     </aside>
   );
 };

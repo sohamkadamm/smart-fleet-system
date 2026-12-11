@@ -2,25 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../api/client';
 import VehicleModal from '../../components/vehicles/VehicleModal';
-import {
-  Truck,
-  Plus,
-  Search,
-  Filter,
-  RefreshCw,
-  Fuel,
-  Weight,
-  Gauge,
-  ShieldAlert,
-  ShieldCheck,
-  AlertTriangle,
-  Edit2,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  Zap,
-  Info
-} from 'lucide-react';
+import { Plus, Search, RefreshCw, AlertTriangle, Edit2, Trash2, CheckCircle2 } from 'lucide-react';
+
+const STATUS = {
+  AVAILABLE: ['Available', 'text-emerald-400'],
+  ON_TRIP: ['On trip', 'text-blue-400'],
+  IN_MAINTENANCE: ['In workshop', 'text-amber-300'],
+  DECOMMISSIONED: ['Retired', 'text-slate-500'],
+};
+const FUEL = { ELECTRIC: 'EV', CNG: 'CNG' };
+const pretty = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 
 const VehicleManagement = () => {
   const { user } = useAuth();
@@ -108,53 +99,12 @@ const VehicleManagement = () => {
     }
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'AVAILABLE':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Available
-          </span>
-        );
-      case 'ON_TRIP':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span> On Trip
-          </span>
-        );
-      case 'IN_MAINTENANCE':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <AlertTriangle className="w-3 h-3" /> In Maintenance
-          </span>
-        );
-      case 'DECOMMISSIONED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-            <XCircle className="w-3 h-3" /> Decommissioned
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
-
-  const getFuelBadge = (fuel, cap) => {
-    const isEv = fuel === 'ELECTRIC';
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-800 border border-slate-700 text-slate-300">
-        {isEv ? <Zap className="w-3 h-3 text-cyan-400" /> : <Fuel className="w-3 h-3 text-amber-400" />}
-        {fuel} ({cap} {isEv ? 'kWh' : 'L'})
-      </span>
-    );
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Vehicles</h1>
+          <h1>Vehicles</h1>
         </div>
 
         <div className="flex items-center gap-3">
@@ -203,7 +153,7 @@ const VehicleManagement = () => {
       )}
 
       {/* Search & Filter Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-4 items-center justify-between shadow-xl">
+      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
         <form onSubmit={handleSearchSubmit} className="relative w-full md:w-80">
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -225,8 +175,8 @@ const VehicleManagement = () => {
             <option value="">All Statuses</option>
             <option value="AVAILABLE">Available</option>
             <option value="ON_TRIP">On Trip</option>
-            <option value="IN_MAINTENANCE">In Maintenance</option>
-            <option value="DECOMMISSIONED">Decommissioned</option>
+            <option value="IN_MAINTENANCE">In workshop</option>
+            <option value="DECOMMISSIONED">Retired</option>
           </select>
 
           {/* Fuel Filter */}
@@ -259,182 +209,75 @@ const VehicleManagement = () => {
         </div>
       </div>
 
-      {/* Vehicle Registry Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-sm font-semibold text-slate-400 border-b border-slate-800">
-              <tr>
-                <th className="px-6 py-4">Vehicle Details</th>
-                <th className="px-6 py-4">Category & Fuel</th>
-                <th className="px-6 py-4">Max Payload & Odo</th>
-                <th className="px-6 py-4">Operational Status</th>
-                <th className="px-6 py-4">Compliance (Insurance & PUC)</th>
-                {canManage && <th className="px-6 py-4 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-10 text-center text-slate-400">
-                    <div className="flex items-center justify-center gap-3">
-                      <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                      <span>Loading fleet vehicles...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : vehicles.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-10 text-center text-slate-400">
-                    No vehicles found matching your criteria.
-                  </td>
-                </tr>
-              ) : (
-                vehicles.map((v) => (
-                  <tr key={v.id} className="hover:bg-slate-800/40 transition-colors">
-                    {/* Vehicle Details */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 flex-shrink-0">
-                          <Truck className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <div className="font-bold text-white text-sm">
-                            {v.make} {v.model} ({v.year})
-                          </div>
-                          <div className="plate text-[11px] mt-1">
-                            {v.license_plate}
-                          </div>
-                          <div className="text-[11px] text-slate-500">VIN: {v.vin}</div>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Category & Fuel */}
-                    <td className="px-6 py-4 space-y-1">
-                      <div className="text-xs font-medium text-slate-200">{v.vehicle_type}</div>
-                      <div>{getFuelBadge(v.fuel_type, v.fuel_capacity)}</div>
-                    </td>
-
-                    {/* Payload & Odometer */}
-                    <td className="px-6 py-4 text-xs space-y-1">
-                      <div className="flex items-center gap-1.5 text-slate-200">
-                        <Weight className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{v.max_payload_kg.toLocaleString()} kg</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-slate-400 font-mono">
-                        <Gauge className="w-3.5 h-3.5 text-slate-500" />
-                        <span>{v.odometer_km.toLocaleString()} km</span>
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-6 py-4">
-                      {canManage ? (
-                        <select
-                          value={v.status}
-                          onChange={(e) => handleQuickStatusChange(v.id, e.target.value)}
-                          className={`text-xs font-semibold rounded-lg px-2.5 py-1 border outline-none cursor-pointer ${
-                            v.status === 'AVAILABLE'
-                              ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                              : v.status === 'ON_TRIP'
-                              ? 'bg-blue-500/10 text-blue-300 border-blue-500/30'
-                              : v.status === 'IN_MAINTENANCE'
-                              ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                              : 'bg-slate-800 text-slate-400 border-slate-700'
-                          }`}
-                        >
-                          <option value="AVAILABLE">AVAILABLE</option>
-                          <option value="ON_TRIP">ON TRIP</option>
-                          <option value="IN_MAINTENANCE">MAINTENANCE</option>
-                          <option value="DECOMMISSIONED">DECOMMISSIONED</option>
-                        </select>
-                      ) : (
-                        getStatusBadge(v.status)
-                      )}
-                    </td>
-
-                    {/* Compliance */}
-                    <td className="px-6 py-4 text-xs space-y-1">
-                      {/* Insurance Expiry */}
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] uppercase font-semibold text-slate-500">INS:</span>
-                        {v.insurance_expiry ? (
-                          <span
-                            className={`font-medium ${
-                              v.is_insurance_expired
-                                ? 'text-red-400 font-bold'
-                                : v.is_compliance_warning
-                                ? 'text-amber-400'
-                                : 'text-slate-300'
-                            }`}
-                          >
-                            {v.insurance_expiry}
-                            {v.is_insurance_expired && ' (Expired)'}
-                          </span>
-                        ) : (
-                          <span className="text-slate-600">Not recorded</span>
-                        )}
-                      </div>
-
-                      {/* PUC Expiry */}
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] uppercase font-semibold text-slate-500">PUC:</span>
-                        {v.puc_expiry ? (
-                          <span
-                            className={`font-medium ${
-                              v.is_puc_expired
-                                ? 'text-red-400 font-bold'
-                                : v.is_compliance_warning
-                                ? 'text-amber-400'
-                                : 'text-slate-300'
-                            }`}
-                          >
-                            {v.puc_expiry}
-                            {v.is_puc_expired && ' (Expired)'}
-                          </span>
-                        ) : (
-                          <span className="text-slate-600">Not recorded</span>
-                        )}
-                      </div>
-
-                      {v.is_compliance_warning && (
-                        <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 mt-1">
-                          <AlertTriangle className="w-3 h-3" /> Renewal Due Soon
-                        </div>
-                      )}
-                    </td>
-
-                    {/* Actions */}
-                    {canManage && (
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleOpenEditModal(v)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 border border-slate-700 transition-all"
-                            title="Edit Vehicle"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-
-                          {canDelete && (
-                            <button
-                              onClick={() => handleDeleteVehicle(v.id, v.license_plate)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 border border-slate-700 transition-all"
-                              title="Delete Vehicle"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
+      <div className="border border-slate-800 rounded-xl overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-slate-500 border-b border-slate-800">
+              <th className="px-4 py-3 font-medium">Truck</th>
+              <th className="px-4 py-3 font-medium">Type</th>
+              <th className="px-4 py-3 font-medium text-right">Payload</th>
+              <th className="px-4 py-3 font-medium text-right">Odometer</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Papers</th>
+              {canManage && <th className="px-4 py-3"><span className="sr-only">Actions</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {vehicles.map((v) => (
+              <tr key={v.id} className="border-b border-slate-800/70 last:border-0">
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <span className="plate text-xs">{v.license_plate}</span>
+                    <span className="text-slate-200">{v.make} {v.model}</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{pretty(v.vehicle_type)}, {FUEL[v.fuel_type] || pretty(v.fuel_type)}</td>
+                <td className="px-4 py-3 text-right text-slate-300 tabular-nums whitespace-nowrap">{v.max_payload_kg.toLocaleString('en-IN')} kg</td>
+                <td className="px-4 py-3 text-right text-slate-400 tabular-nums whitespace-nowrap">{Math.round(v.odometer_km).toLocaleString('en-IN')} km</td>
+                <td className="px-4 py-3">
+                  {canManage && v.status !== 'ON_TRIP' ? (
+                    <select
+                      value={v.status}
+                      onChange={(e) => handleQuickStatusChange(v.id, e.target.value)}
+                      aria-label={`Status of ${v.license_plate}`}
+                      className={`bg-transparent border border-slate-800 hover:border-slate-600 rounded-lg px-2 py-1 outline-none cursor-pointer ${STATUS[v.status][1]}`}
+                    >
+                      <option value="AVAILABLE">Available</option>
+                      <option value="IN_MAINTENANCE">In workshop</option>
+                      <option value="DECOMMISSIONED">Retired</option>
+                    </select>
+                  ) : (
+                    <span className={`px-2 ${STATUS[v.status][1]}`}>{STATUS[v.status][0]}</span>
+                  )}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {v.is_insurance_expired || v.is_puc_expired ? (
+                    <span className="text-red-400">{v.is_insurance_expired ? 'Insurance' : 'PUC'} expired</span>
+                  ) : v.is_compliance_warning ? (
+                    <span className="text-amber-300">Renew by {[v.insurance_expiry, v.puc_expiry].filter(Boolean).sort()[0]}</span>
+                  ) : (
+                    <span className="text-slate-500">Valid</span>
+                  )}
+                </td>
+                {canManage && (
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button onClick={() => handleOpenEditModal(v)} className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400" aria-label={`Edit ${v.license_plate}`}>
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    {canDelete && (
+                      <button onClick={() => handleDeleteVehicle(v.id, v.license_plate)} className="p-1.5 rounded-lg text-slate-400 hover:text-red-400" aria-label={`Delete ${v.license_plate}`}>
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     )}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+            {!loading && vehicles.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-6 text-slate-500">No vehicles match these filters.</td></tr>
+            )}
+          </tbody>
+        </table>
       </div>
 
       {/* Modal Dialog */}

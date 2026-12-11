@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { utc } from '../../utils/time';
 import { useNavigate } from 'react-router-dom';
 import { Bell, ShieldAlert, AlertTriangle, Info, Check, ExternalLink } from 'lucide-react';
 import apiClient from '../../api/client';
@@ -138,7 +139,7 @@ const NotificationDropdown = () => {
                       </p>
                       <div className="flex items-center justify-between mt-1.5">
                         <span className="text-[10px] text-slate-500">
-                          {new Date(n.created_at).toLocaleTimeString([], {
+                          {utc(n.created_at).toLocaleTimeString([], {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}

@@ -19,6 +19,13 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
+const STATUS = {
+  AVAILABLE: ['Available', 'text-emerald-400'],
+  ON_DUTY: ['On duty', 'text-blue-400'],
+  OFF_DUTY: ['Off duty', 'text-slate-500'],
+  SUSPENDED: ['Suspended', 'text-red-400'],
+};
+
 const DriverManagement = () => {
   const { user } = useAuth();
   const [drivers, setDrivers] = useState([]);
@@ -78,37 +85,6 @@ const DriverManagement = () => {
     }
   };
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'AVAILABLE':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Available
-          </span>
-        );
-      case 'ON_DUTY':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"></span> On Duty
-          </span>
-        );
-      case 'OFF_DUTY':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-            Off Duty
-          </span>
-        );
-      case 'SUSPENDED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
-            Suspended
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -157,7 +133,7 @@ const DriverManagement = () => {
       )}
 
       {/* Search & Filter */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center justify-between shadow-xl">
+      <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
         <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -174,143 +150,70 @@ const DriverManagement = () => {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl px-3 py-2 outline-none focus:border-blue-500 cursor-pointer w-full sm:w-auto"
         >
-          <option value="">All Driver Statuses</option>
+          <option value="">All drivers</option>
           <option value="AVAILABLE">Available</option>
-          <option value="ON_DUTY">On Duty</option>
-          <option value="OFF_DUTY">Off Duty</option>
+          <option value="ON_DUTY">On duty</option>
+          <option value="OFF_DUTY">Off duty</option>
           <option value="SUSPENDED">Suspended</option>
         </select>
       </div>
 
-      {/* Drivers Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-sm font-semibold text-slate-400 border-b border-slate-800">
-              <tr>
-                <th className="px-6 py-4">Driver Profile</th>
-                <th className="px-6 py-4">CDL License & Expiry</th>
-                <th className="px-6 py-4">Assigned Vehicle</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Safety & AI Score</th>
-                {canManage && <th className="px-6 py-4 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-10 text-center text-slate-400">
-                    <div className="flex items-center justify-center gap-3">
-                      <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                      <span>Loading drivers...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : drivers.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-10 text-center text-slate-400">
-                    No drivers found.
-                  </td>
-                </tr>
-              ) : (
-                drivers.map((d) => (
-                  <tr key={d.id} className="hover:bg-slate-800/40 transition-colors">
-                    {/* Profile */}
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200 font-bold">
-                          {d.full_name.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="font-bold text-white text-sm flex items-center gap-2">
-                            {d.full_name}
-                            <span className="text-[11px] text-amber-400 flex items-center gap-0.5">
-                              <Star className="w-3 h-3 fill-amber-400" /> {d.rating}
-                            </span>
-                          </div>
-                          <div className="text-xs text-slate-400">{d.email}</div>
-                          <div className="text-[11px] text-slate-500">{d.phone} • {d.experience_years} yrs exp</div>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* License */}
-                    <td className="px-6 py-4 text-xs space-y-1">
-                      <div className="font-mono text-slate-200 font-medium">{d.license_number}</div>
-                      <div className="text-[11px] text-slate-400">{d.license_type}</div>
-                      <div>
-                        {d.is_license_expired ? (
-                          <span className="text-red-400 font-bold">Expired: {d.license_expiry}</span>
-                        ) : d.is_license_expiring_soon ? (
-                          <span className="text-amber-400 font-medium flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Expiring {d.license_expiry}
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">Exp: {d.license_expiry}</span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Assigned Vehicle */}
-                    <td className="px-6 py-4 text-xs">
-                      {d.assigned_vehicle_plate ? (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-200">
-                          <Truck className="w-3.5 h-3.5 text-blue-400" />
-                          <span className="plate text-[11px]">{d.assigned_vehicle_plate}</span>
-                        </div>
-                      ) : (
-                        <span className="text-slate-600 italic">Unassigned</span>
-                      )}
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-6 py-4">{getStatusBadge(d.status)}</td>
-
-                    {/* Safety Score */}
-                    <td className="px-6 py-4 text-xs space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-white">{d.performance_score}/100</span>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                          Grade {d.performance_grade}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        Safety: {d.safety_score}% • Trips: {d.total_trips}
-                      </div>
-                    </td>
-
-                    {/* Actions */}
-                    {canManage && (
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => {
-                              setEditingDriver(d);
-                              setModalOpen(true);
-                            }}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 border border-slate-700"
-                            title="Edit Driver"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          {user?.role === 'ADMIN' && (
-                            <button
-                              onClick={() => handleDeleteDriver(d.id, d.full_name)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 border border-slate-700"
-                              title="Delete Driver"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
+      <div className="border border-slate-800 rounded-xl overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-slate-500 border-b border-slate-800">
+              <th className="px-4 py-3 font-medium">Driver</th>
+              <th className="px-4 py-3 font-medium">Phone</th>
+              <th className="px-4 py-3 font-medium">Licence</th>
+              <th className="px-4 py-3 font-medium">Truck</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium text-right">On time</th>
+              {canManage && <th className="px-4 py-3"><span className="sr-only">Actions</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {drivers.map((d) => (
+              <tr key={d.id} className="border-b border-slate-800/70 last:border-0">
+                <td className="px-4 py-3">
+                  <div className="text-slate-100">{d.full_name}</div>
+                  <div className="text-xs text-slate-500">{d.experience_years} yrs, {d.license_type.split(' ')[0]}</div>
+                </td>
+                <td className="px-4 py-3 text-slate-400 tabular-nums whitespace-nowrap">{d.phone}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {d.is_license_expired ? (
+                    <span className="text-red-400">Expired {d.license_expiry}</span>
+                  ) : d.is_license_expiring_soon ? (
+                    <span className="text-amber-300">Expires {d.license_expiry}</span>
+                  ) : (
+                    <span className="text-slate-500">Valid to {d.license_expiry}</span>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {d.assigned_vehicle_plate ? <span className="plate text-xs">{d.assigned_vehicle_plate}</span> : <span className="text-slate-600">None</span>}
+                </td>
+                <td className={`px-4 py-3 ${STATUS[d.status]?.[1]}`}>{STATUS[d.status]?.[0]}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-slate-300 whitespace-nowrap">
+                  {d.total_trips ? `${d.on_time_trips} of ${d.total_trips}` : <span className="text-slate-600">No trips yet</span>}
+                </td>
+                {canManage && (
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <button onClick={() => { setEditingDriver(d); setModalOpen(true); }} className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400" aria-label={`Edit ${d.full_name}`}>
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    {user?.role === 'ADMIN' && (
+                      <button onClick={() => handleDeleteDriver(d.id, d.full_name)} className="p-1.5 rounded-lg text-slate-400 hover:text-red-400" aria-label={`Delete ${d.full_name}`}>
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     )}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+            {!loading && drivers.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-6 text-slate-500">No drivers match this search.</td></tr>
+            )}
+          </tbody>
+        </table>
       </div>
 
       <DriverModal

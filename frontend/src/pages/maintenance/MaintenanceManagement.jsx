@@ -2,22 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../api/client';
 import MaintenanceModal from '../../components/maintenance/MaintenanceModal';
-import {
-  Wrench,
-  Plus,
-  RefreshCw,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  DollarSign,
-  Calendar
-} from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
+
+const STATUS = {
+  SCHEDULED: ['Scheduled', 'text-amber-300'],
+  IN_PROGRESS: ['In workshop', 'text-blue-400'],
+  COMPLETED: ['Completed', 'text-slate-500'],
+};
+const RISK_COLOUR = { CRITICAL: 'text-red-400', HIGH: 'text-amber-300', MODERATE: 'text-slate-200', HEALTHY: 'text-slate-500' };
+const pretty = (s) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time, comparable with API dates
+const rupees = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 
 const MaintenanceManagement = () => {
   const { user } = useAuth();
   const [records, setRecords] = useState([]);
   const [vehicles, setVehicles] = useState([]);
-  const [stats, setStats] = useState(null);
+  const [risk, setRisk] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -28,18 +29,16 @@ const MaintenanceManagement = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [mRes, sRes, vRes] = await Promise.all([
-        apiClient.get('/maintenance', {
-          params: { status: statusFilter || undefined },
-        }),
-        apiClient.get('/maintenance/stats/summary'),
+      const [mRes, vRes, rRes] = await Promise.all([
+        apiClient.get('/maintenance', { params: { status: statusFilter || undefined } }),
         apiClient.get('/vehicles'),
+        canManage ? apiClient.get('/ai/maintenance-risk') : Promise.resolve({ data: [] }),
       ]);
       setRecords(mRes.data);
-      setStats(sRes.data);
       setVehicles(vRes.data);
+      setRisk(rRes.data);
     } catch (err) {
-      console.error('Failed to load maintenance records', err);
+      console.error('Failed to load maintenance data', err);
     } finally {
       setLoading(false);
     }
@@ -53,174 +52,156 @@ const MaintenanceManagement = () => {
     try {
       const res = await apiClient.patch(`/maintenance/${recordId}/status`, { status: newStatus });
       setRecords((prev) => prev.map((r) => (r.id === recordId ? res.data : r)));
-      setNotification({ type: 'success', text: `Service status updated to ${newStatus}` });
-      const sRes = await apiClient.get('/maintenance/stats/summary');
-      setStats(sRes.data);
+      setNotification({ type: 'success', text: `Service marked ${STATUS[newStatus][0].toLowerCase()}.` });
     } catch (err) {
-      setNotification({ type: 'error', text: err.response?.data?.detail || 'Failed to update status.' });
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'SCHEDULED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
-            <Clock className="w-3.5 h-3.5" /> Scheduled
-          </span>
-        );
-      case 'IN_PROGRESS':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
-            <Wrench className="w-3.5 h-3.5 animate-spin" /> In Workshop
-          </span>
-        );
-      case 'COMPLETED':
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Completed
-          </span>
-        );
-      default:
-        return null;
+      setNotification({ type: 'error', text: err.response?.data?.detail || 'Could not update the service.' });
     }
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Maintenance</h1>
+          <h1>Maintenance</h1>
+          <p className="mt-3 max-w-2xl">Which truck to service next, and every service on record.</p>
         </div>
-
         <div className="flex items-center gap-3">
           <button
             onClick={fetchData}
             disabled={loading}
-            className="flex items-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium rounded-xl border border-slate-700 transition-all"
+            className="flex items-center gap-2 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium rounded-xl border border-slate-700"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
-
           {canManage && (
             <button
               onClick={() => setModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl shadow-lg shadow-blue-600/30 transition-all"
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-sm font-semibold rounded-xl"
             >
-              <Plus className="w-4 h-4" /> Schedule Service
+              <Plus className="w-4 h-4" /> Schedule service
             </button>
           )}
         </div>
       </div>
 
       {notification && (
-        <div
-          className={`p-4 rounded-xl flex items-center justify-between text-sm ${
-            notification.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
-              : 'bg-red-500/10 border border-red-500/30 text-red-300'
-          }`}
-        >
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-5 h-5" />
-            <span>{notification.text}</span>
-          </div>
+        <div className={`p-4 rounded-xl flex items-center justify-between text-sm border ${
+          notification.type === 'success' ? 'border-emerald-500/30 text-emerald-300' : 'border-red-500/30 text-red-300'
+        }`}>
+          <span>{notification.text}</span>
           <button onClick={() => setNotification(null)} className="text-xs underline">Dismiss</button>
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-xl">
-        <span className="text-sm font-semibold text-slate-300">Filter Service Status:</span>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl px-3 py-2 outline-none focus:border-blue-500 cursor-pointer"
-        >
-          <option value="">All Services</option>
-          <option value="SCHEDULED">Scheduled</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="COMPLETED">Completed</option>
-        </select>
-      </div>
-
-      {/* Maintenance Records List */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {records.map((r) => (
-          <div key={r.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl hover:border-slate-700 transition-all space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="plate text-xs">
-                  {r.vehicle_plate}
-                </span>
-                <span className="text-xs font-semibold text-white">{r.service_type}</span>
-              </div>
-              {getStatusBadge(r.status)}
-            </div>
-
-            <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              {r.description}
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 text-xs bg-slate-950/60 p-3 rounded-xl border border-slate-800">
-              <div>
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">Service Cost</span>
-                <span className="text-sm font-bold text-emerald-400">₹{r.cost.toFixed(2)}</span>
-              </div>
-
-              <div>
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">Odometer at Service</span>
-                <span className="font-mono text-slate-200 font-medium">{r.odometer_at_service.toLocaleString()} km</span>
-              </div>
-
-              <div>
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">Service Date</span>
-                <span className="text-slate-300">{r.service_date}</span>
-              </div>
-
-              <div>
-                <span className="text-[10px] text-slate-500 uppercase font-semibold block">Next Service Due</span>
-                <span className="text-amber-400 font-medium">{r.next_service_due_date || 'N/A'}</span>
-              </div>
-            </div>
-
-            {r.parts_replaced && (
-              <div className="text-[11px] text-slate-400 bg-slate-800/40 px-3 py-1.5 rounded-lg">
-                <span className="text-slate-500 font-semibold">Parts: </span>{r.parts_replaced}
-              </div>
-            )}
-
-            {canManage && r.status !== 'COMPLETED' && (
-              <div className="pt-2 border-t border-slate-800 flex justify-end gap-2">
-                {r.status === 'SCHEDULED' && (
-                  <button
-                    onClick={() => handleStatusChange(r.id, 'IN_PROGRESS')}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition-all"
-                  >
-                    Start Service
-                  </button>
+      {canManage && (
+        <section>
+          <h2>Service next</h2>
+          <p className="mt-2 text-sm text-slate-500 max-w-2xl">
+            Breakdown risk from the prediction model, using each truck's distance and days since its last service,
+            age and repair history. A prototype trained on synthetic data: use it to order the queue, not as a verdict.
+          </p>
+          <div className="mt-4 border border-slate-800 rounded-xl overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-slate-500 border-b border-slate-800">
+                  <th className="px-4 py-3 font-medium">Truck</th>
+                  <th className="px-4 py-3 font-medium text-right">Risk</th>
+                  <th className="px-4 py-3 font-medium">Main reason</th>
+                  <th className="px-4 py-3 font-medium text-right">Since last service</th>
+                </tr>
+              </thead>
+              <tbody>
+                {risk.slice(0, 6).map((r) => (
+                  <tr key={r.vehicle_id} className="border-b border-slate-800/70 last:border-0">
+                    <td className="px-4 py-3">
+                      <span className="plate text-xs">{r.license_plate}</span>
+                      <span className="ml-3 text-slate-400">{r.make_model}</span>
+                    </td>
+                    <td className={`px-4 py-3 text-right font-mono tabular-nums ${RISK_COLOUR[r.risk_level]}`}>
+                      {Math.round(r.failure_probability_pct)}%
+                    </td>
+                    <td className="px-4 py-3 text-slate-300">{r.top_factor.replace(/ \(.*\)$/, '')}</td>
+                    <td className="px-4 py-3 text-right text-slate-400 tabular-nums">
+                      {r.km_since_last_service != null
+                        ? `${r.km_since_last_service.toLocaleString('en-IN')} km, ${r.days_since_last_service} days`
+                        : 'No service on record'}
+                    </td>
+                  </tr>
+                ))}
+                {!loading && risk.length === 0 && (
+                  <tr><td colSpan={4} className="px-4 py-6 text-slate-500">No active vehicles to rank.</td></tr>
                 )}
-                {r.status === 'IN_PROGRESS' && (
-                  <button
-                    onClick={() => handleStatusChange(r.id, 'COMPLETED')}
-                    className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-all"
-                  >
-                    Mark Service Completed
-                  </button>
-                )}
-              </div>
-            )}
+              </tbody>
+            </table>
           </div>
-        ))}
-      </div>
+        </section>
+      )}
 
-      <MaintenanceModal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSaved={fetchData}
-        vehicles={vehicles}
-      />
+      <section>
+        <div className="flex items-end justify-between gap-4">
+          <h2>Service records</h2>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+            className="bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-xl px-3 py-2 outline-none focus:border-blue-500 cursor-pointer"
+          >
+            <option value="">All services</option>
+            <option value="SCHEDULED">Scheduled</option>
+            <option value="IN_PROGRESS">In workshop</option>
+            <option value="COMPLETED">Completed</option>
+          </select>
+        </div>
+        <div className="mt-4 border border-slate-800 rounded-xl overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-slate-500 border-b border-slate-800">
+                <th className="px-4 py-3 font-medium">Truck</th>
+                <th className="px-4 py-3 font-medium">Service</th>
+                <th className="px-4 py-3 font-medium">Date</th>
+                <th className="px-4 py-3 font-medium text-right">Odometer</th>
+                <th className="px-4 py-3 font-medium text-right">Cost</th>
+                <th className="px-4 py-3 font-medium">Next due</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {records.map((r) => (
+                <tr key={r.id} className="border-b border-slate-800/70 last:border-0">
+                  <td className="px-4 py-3"><span className="plate text-xs">{r.vehicle_plate}</span></td>
+                  <td className="px-4 py-3 text-slate-200">{pretty(r.service_type)}</td>
+                  <td className="px-4 py-3 text-slate-400 tabular-nums">{r.service_date}</td>
+                  <td className="px-4 py-3 text-right text-slate-400 tabular-nums">{Math.round(r.odometer_at_service).toLocaleString('en-IN')} km</td>
+                  <td className="px-4 py-3 text-right text-slate-200 tabular-nums">{rupees(r.cost)}</td>
+                  <td className={`px-4 py-3 tabular-nums ${r.status === 'COMPLETED' && r.next_service_due_date < today ? 'text-red-400' : 'text-slate-400'}`}>
+                    {r.next_service_due_date || '–'}{r.status === 'COMPLETED' && r.next_service_due_date < today && ' (overdue)'}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className={STATUS[r.status]?.[1]}>{STATUS[r.status]?.[0]}</span>
+                      {canManage && r.status === 'SCHEDULED' && (
+                        <button onClick={() => handleStatusChange(r.id, 'IN_PROGRESS')} className="text-xs text-blue-400 underline underline-offset-4">
+                          Start
+                        </button>
+                      )}
+                      {canManage && r.status === 'IN_PROGRESS' && (
+                        <button onClick={() => handleStatusChange(r.id, 'COMPLETED')} className="text-xs text-blue-400 underline underline-offset-4">
+                          Mark done
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {!loading && records.length === 0 && (
+                <tr><td colSpan={7} className="px-4 py-6 text-slate-500">No services match this filter.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <MaintenanceModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSaved={fetchData} vehicles={vehicles} />
     </div>
   );
 };

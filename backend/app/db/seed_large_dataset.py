@@ -262,6 +262,7 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
 
     # 4. Realistic Indian Freight Trips & Corridors
     trips_created = 0
+    active_vehicle_ids = set()
     for i in range(1, num_trips + 1):
         trip_code = f"TRIP-IND-{1000 + i}"
         existing_t = db.query(Trip).filter(Trip.trip_code == trip_code).first()
@@ -272,6 +273,17 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
         dest_hub = LOGISTICS_HUBS[(i + 3) % len(LOGISTICS_HUBS)]
         v = vehicles[i % len(vehicles)]
         d = drivers[i % len(drivers)]
+        if i > 20:
+            # Active trips (in transit / scheduled): the driver takes their own assigned truck,
+            # never one in the workshop; spread across trucks before doubling up
+            by_id = {x.id: x for x in vehicles}
+            ok = [x for x in drivers if x.assigned_vehicle_id
+                  and by_id[x.assigned_vehicle_id].status != VehicleStatus.IN_MAINTENANCE]
+            free = [x for x in ok if x.assigned_vehicle_id not in active_vehicle_ids]
+            pool = free or ok
+            d = pool[i % len(pool)]
+            v = by_id[d.assigned_vehicle_id]
+            active_vehicle_ids.add(v.id)
 
         if v.vehicle_type in [VehicleType.VAN, VehicleType.PICKUP]:
             van_cargos = [c for c in CARGO_TYPES if c["weight_range"][0] <= v.max_payload_kg]
@@ -392,7 +404,7 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
     db.commit()
 
     # 6. Maintenance & Service Ledger (Authorized Indian Service Centers)
-    for v in vehicles[:8]:
+    for v in vehicles:
         st = random.choice([ServiceType.OIL_CHANGE, ServiceType.BRAKE_INSPECTION, ServiceType.TIRE_ROTATION, ServiceType.SCHEDULED_GENERAL])
         m_status = MaintenanceStatus.IN_PROGRESS if v.status == VehicleStatus.IN_MAINTENANCE else MaintenanceStatus.COMPLETED
 
@@ -400,19 +412,23 @@ def seed_large_fleet_dataset(db: Session, num_vehicles: int = 16, num_drivers: i
         cost_inr = round(random.uniform(4500.0, 24500.0), 2)
 
         service_center_name = f"{v.make} Authorized Commercial Workshop & Depot - NH-48 Corridor"
+        # Last service 1 week to 7 months ago; the truck has driven 150-350 km a day since
+        days_ago = random.randint(1, 3) if m_status == MaintenanceStatus.IN_PROGRESS else random.randint(7, 210)
+        km_since = round(min(days_ago * random.uniform(150.0, 350.0), v.odometer_km * 0.5), 1)  # never more than half its life
+        served_on = today - timedelta(days=days_ago)
 
         db.add(MaintenanceRecord(
             vehicle_id=v.id,
             service_type=st,
             status=m_status,
-            description=f"Preventive {st.value.replace('_', ' ').title()} & RTO Safety Fitness Calibration.",
+            description=f"{st.value.replace('_', ' ').title()}.",
             cost=cost_inr,
             service_center=service_center_name,
-            odometer_at_service=v.odometer_km,
-            service_date=today - timedelta(days=random.randint(5, 45)),
-            completed_date=today - timedelta(days=random.randint(1, 4)) if m_status == MaintenanceStatus.COMPLETED else None,
-            next_service_due_date=today + timedelta(days=random.randint(45, 120)),
-            next_service_due_odometer=v.odometer_km + 10000.0,
+            odometer_at_service=max(0.0, v.odometer_km - km_since),
+            service_date=served_on,
+            completed_date=served_on + timedelta(days=1) if m_status == MaintenanceStatus.COMPLETED else None,
+            next_service_due_date=served_on + timedelta(days=120),
+            next_service_due_odometer=max(0.0, v.odometer_km - km_since) + 15000.0,
             parts_replaced="OEM Certified Filter Kit, Brake Liners, DEF Fluid Top-up (AdBlue)",
             technician_notes="Engine health and BS-VI SCR emission system verified within MoRTH parameters."
         ))

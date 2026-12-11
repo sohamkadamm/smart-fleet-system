@@ -3,7 +3,7 @@ import apiClient from '../../api/client';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 import { MapContainer, TileLayer, CircleMarker, Polyline, Tooltip } from 'react-leaflet';
 
-const ROUTE_COLORS = ['#f4c20d', '#4573e6', '#1d9461', '#e4572e', '#b07cf0'];
+const ROUTE_COLORS = ['#cee49f', '#7cc4ff', '#f2b84b', '#ff8fab', '#b9a3ff'];
 
 const RoutePlanner = () => {
   const [hubs, setHubs] = useState([]);
@@ -66,7 +66,7 @@ const RoutePlanner = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white">Route planner</h1>
-        <p className="text-slate-400 mt-1">Pick the deliveries and the trucks. The planner splits the stops between the trucks to cover the fewest kilometres.</p>
+        <p className="text-slate-400 mt-3">Pick the deliveries and the trucks. The planner splits the stops between the trucks to cover the fewest kilometres.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -149,12 +149,12 @@ const RoutePlanner = () => {
                 </Polyline>
               ))}
               {stops.map((s, i) => hubPos(s.name) && (
-                <CircleMarker key={i} center={hubPos(s.name)} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#1e56b5', fillOpacity: 1 }}>
+                <CircleMarker key={i} center={hubPos(s.name)} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#7aa7d6', fillOpacity: 1 }}>
                   <Tooltip>{s.name}: {s.cargo_weight_kg} kg</Tooltip>
                 </CircleMarker>
               ))}
               {depotPos && (
-                <CircleMarker center={depotPos} radius={10} pathOptions={{ color: '#141414', weight: 3, fillColor: '#f4c20d', fillOpacity: 1 }}>
+                <CircleMarker center={depotPos} radius={10} pathOptions={{ color: '#141414', weight: 3, fillColor: '#cee49f', fillOpacity: 1 }}>
                   <Tooltip permanent direction="top">Start: {depot}</Tooltip>
                 </CircleMarker>
               )}

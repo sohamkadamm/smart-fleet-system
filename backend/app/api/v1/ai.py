@@ -3,7 +3,7 @@ from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
-from app.core.deps import get_db, get_current_user
+from app.core.deps import get_db, get_current_user, get_current_manager_or_admin
 from app.core.ai_engine import ai_engine
 from app.models.user import User
 from app.models.vehicle import Vehicle
@@ -25,6 +25,61 @@ from app.schemas.ai import (
 
 router = APIRouter(prefix="/ai", tags=["AI & Predictive Analytics Engine"])
 
+
+def predict_from_history(db: Session, vehicle: Vehicle) -> dict:
+    """Run the maintenance model on one vehicle's real service history."""
+    last_service = db.query(MaintenanceRecord).filter(
+        MaintenanceRecord.vehicle_id == vehicle.id
+    ).order_by(MaintenanceRecord.service_date.desc()).first()
+    if last_service and last_service.service_date:
+        days_gap = max(1, (date.today() - last_service.service_date).days)
+        km_gap = vehicle.odometer_km - last_service.odometer_at_service
+    else:
+        days_gap, km_gap = 120, None  # no record: model falls back to its interval estimate
+    emergencies = db.query(MaintenanceRecord).filter(
+        MaintenanceRecord.vehicle_id == vehicle.id,
+        MaintenanceRecord.service_type == ServiceType.EMERGENCY_REPAIR
+    ).count()
+    total_cost = db.query(func.sum(MaintenanceRecord.cost)).filter(
+        MaintenanceRecord.vehicle_id == vehicle.id
+    ).scalar() or 0.0
+    pred = ai_engine.predict_maintenance_risk(
+        odometer_km=vehicle.odometer_km,
+        year=vehicle.year,
+        days_since_last_service=days_gap,
+        vehicle_type=vehicle.vehicle_type.value,
+        fuel_type=vehicle.fuel_type.value,
+        past_emergency_repairs=emergencies,
+        cumulative_cost_inr=float(total_cost),
+        km_since_last_service=km_gap,
+    )
+    pred["days_since_last_service"] = days_gap
+    pred["km_since_last_service"] = None if km_gap is None else round(max(0.0, km_gap))
+    return pred
+
+
+@router.get("/maintenance-risk")
+def get_fleet_maintenance_risk(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_manager_or_admin)
+):
+    """Every active vehicle ranked by the model's breakdown risk, highest first."""
+    out = []
+    for v in db.query(Vehicle).filter(Vehicle.status != "DECOMMISSIONED").all():
+        p = predict_from_history(db, v)
+        out.append({
+            "vehicle_id": v.id,
+            "license_plate": v.license_plate,
+            "make_model": f"{v.make} {v.model}",
+            "status": v.status.value,
+            "failure_probability_pct": p["failure_probability_pct"],
+            "risk_level": p["risk_level"],
+            "top_factor": p["top_contributing_factors"][0] if p["km_since_last_service"] is not None else "No service on record",
+            "days_since_last_service": p["days_since_last_service"],
+            "km_since_last_service": p["km_since_last_service"],
+        })
+    return sorted(out, key=lambda r: -r["failure_probability_pct"])
+
 @router.get("/model-metrics", response_model=ModelMetricsResponse)
 def get_predictive_model_metrics(
     current_user: User = Depends(get_current_user)
@@ -43,36 +98,7 @@ def predict_vehicle_maintenance(
     if not vehicle:
         raise HTTPException(status_code=404, detail="Vehicle not found.")
 
-    # Calculate days since last service from the vehicle's actual maintenance records
-    last_service = db.query(MaintenanceRecord).filter(
-        MaintenanceRecord.vehicle_id == vehicle.id
-    ).order_by(MaintenanceRecord.service_date.desc()).first()
-
-    today = date.today()
-    if last_service and last_service.service_date:
-        days_gap = max(1, (today - last_service.service_date).days)
-    else:
-        days_gap = 120  # Baseline default when no maintenance record exists
-
-    # Query vehicle historical emergency repairs and total repair costs
-    past_repairs_count = db.query(MaintenanceRecord).filter(
-        MaintenanceRecord.vehicle_id == vehicle.id,
-        MaintenanceRecord.service_type == ServiceType.EMERGENCY_REPAIR
-    ).count()
-
-    total_repair_cost = db.query(func.sum(MaintenanceRecord.cost)).filter(
-        MaintenanceRecord.vehicle_id == vehicle.id
-    ).scalar() or 0.0
-
-    prediction = ai_engine.predict_maintenance_risk(
-        odometer_km=vehicle.odometer_km,
-        year=vehicle.year,
-        days_since_last_service=days_gap,
-        vehicle_type=vehicle.vehicle_type.value,
-        fuel_type=vehicle.fuel_type.value,
-        past_emergency_repairs=past_repairs_count,
-        cumulative_cost_inr=float(total_repair_cost)
-    )
+    prediction = predict_from_history(db, vehicle)
 
     return {
         "vehicle_id": vehicle.id,
@@ -115,23 +141,7 @@ def get_fleet_ai_insights(
     high_risk_count = 0
 
     for v in vehicles:
-        # Use each vehicle's REAL last maintenance record (not a hardcoded 90)
-        last_service = db.query(MaintenanceRecord).filter(
-            MaintenanceRecord.vehicle_id == v.id
-        ).order_by(MaintenanceRecord.service_date.desc()).first()
-
-        if last_service and last_service.service_date:
-            days_gap = max(1, (today - last_service.service_date).days)
-        else:
-            days_gap = 120
-
-        pred = ai_engine.predict_maintenance_risk(
-            v.odometer_km,
-            v.year,
-            days_since_last_service=days_gap,
-            vehicle_type=v.vehicle_type.value,
-            fuel_type=v.fuel_type.value
-        )
+        pred = predict_from_history(db, v)
         total_health += pred["health_score"]
         if pred["risk_level"] == "CRITICAL":
             high_risk_count += 1
@@ -250,6 +260,8 @@ def optimize_capacitated_vehicle_routing(
     # 1. Resolve Depot Location
     depot_name = req.depot_name or "Mumbai (JNPT)"
     dep_hub = get_hub_by_name(depot_name)
+    if not dep_hub and (req.depot_lat is None or req.depot_lng is None):
+        raise HTTPException(status_code=400, detail=f"Unknown depot '{depot_name}'. Pick a listed hub or send its coordinates.")
     depot_lat = req.depot_lat or (dep_hub["latitude"] if dep_hub else 18.9496)
     depot_lng = req.depot_lng or (dep_hub["longitude"] if dep_hub else 72.9525)
 
@@ -263,8 +275,10 @@ def optimize_capacitated_vehicle_routing(
     resolved_stops = []
     for idx, s in enumerate(req.stops):
         s_hub = get_hub_by_name(s.name)
-        s_lat = s.latitude or (s_hub["latitude"] if s_hub else depot_lat + 0.5)
-        s_lng = s.longitude or (s_hub["longitude"] if s_hub else depot_lng + 0.5)
+        if not s_hub and (s.latitude is None or s.longitude is None):
+            raise HTTPException(status_code=400, detail=f"Unknown stop '{s.name}'. Pick a listed hub or send its coordinates.")
+        s_lat = s.latitude or s_hub["latitude"]
+        s_lng = s.longitude or s_hub["longitude"]
         resolved_stops.append({
             "stop_id": s.stop_id or f"STOP_{idx+1:02d}",
             "name": s.name,

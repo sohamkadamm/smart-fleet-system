@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { utc } from '../../utils/time';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../api/client';
 import {
@@ -20,6 +21,21 @@ import {
   Loader2,
   X
 } from 'lucide-react';
+
+// "Mumbai (JNPT Port ...)" -> "Mumbai"
+const city = (hub) => hub.split(' (')[0];
+
+const TripRoute = ({ trip, big }) => (
+  <div>
+    <div className={`${big ? 'text-2xl font-display font-bold' : 'text-lg'} text-slate-100`}>
+      {city(trip.origin)} <span className="text-slate-500">to</span> {city(trip.destination)}
+    </div>
+    <div className="mt-1 text-sm text-slate-500">
+      {Math.round(trip.distance_km).toLocaleString('en-IN')} km, {trip.cargo_type}, {trip.cargo_weight_kg.toLocaleString('en-IN')} kg
+    </div>
+    <div className="mt-0.5 text-xs text-slate-600">{trip.origin} to {trip.destination}</div>
+  </div>
+);
 
 const DriverDashboard = () => {
   const { user } = useAuth();
@@ -98,175 +114,104 @@ const DriverDashboard = () => {
   const pastTrips = trips.filter(t => t.status === 'DELIVERED' || t.status === 'CANCELLED');
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <div>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
-              Hello, {user?.full_name || 'Driver'}
-            </h1>
-            <p className="text-slate-400 text-sm mt-1">
-              Assigned vehicle {scorecard?.assigned_vehicle ? <span className="plate text-xs ml-1.5 align-middle">{scorecard.assigned_vehicle}</span> : 'assigned per trip'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsReportModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-lg"
-            >
-              <AlertTriangle className="w-4 h-4" />
-              <span>Report Issue</span>
-            </button>
-          </div>
+    <div className="space-y-10 max-w-4xl">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1>Hello, {(user?.full_name || 'Driver').split(' ')[0]}</h1>
+          <p className="mt-3">
+            {scorecard?.assigned_vehicle
+              ? <>Your truck <span className="plate text-xs ml-1.5 align-middle">{scorecard.assigned_vehicle}</span></>
+              : 'Your truck is assigned with each trip.'}
+          </p>
         </div>
+        <button
+          onClick={() => setIsReportModalOpen(true)}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm text-amber-300 border border-amber-500/40 hover:bg-amber-500/10"
+        >
+          <AlertTriangle className="w-4 h-4" /> Report a problem
+        </button>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center p-12 bg-slate-900/60 border border-slate-800 rounded-2xl">
-          <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mr-3" />
-          <span className="text-slate-300 text-sm font-medium">Loading your trips…</span>
+        <div className="flex items-center gap-3 text-slate-400 text-sm py-10">
+          <Loader2 className="w-5 h-5 animate-spin" /> Loading your trips…
         </div>
       ) : error ? (
-        <div className="p-6 bg-red-950/40 border border-red-500/30 rounded-2xl text-red-200 text-sm">
-          {error}
-        </div>
+        <div className="p-5 border border-red-500/30 rounded-xl text-red-300 text-sm">{error}</div>
       ) : (
         <>
-          {/* Active Trip Banner if IN_TRANSIT */}
-          {activeTrip && (
-            <div className="bg-gradient-to-r from-blue-950/60 via-slate-900 to-slate-900 border-2 border-blue-500/40 rounded-2xl p-6 shadow-xl">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30 animate-pulse">
-                    🟢 ACTIVE IN-TRANSIT TRIP
-                  </div>
-                  <h2 className="text-xl font-bold text-white">
-                    Trip #{activeTrip.trip_code}: {activeTrip.origin} ➔ {activeTrip.destination}
-                  </h2>
-                  <p className="text-slate-400 text-xs">
-                    Cargo: {activeTrip.cargo_type} ({activeTrip.cargo_weight_kg.toLocaleString('en-IN')} kg) • Distance: {activeTrip.distance_km} km • Vehicle: {activeTrip.vehicle_plate || 'Assigned'}
-                  </p>
-                </div>
+          <section>
+            <h2>On the road</h2>
+            {activeTrip ? (
+              <div className="mt-4 border border-blue-400/40 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <TripRoute trip={activeTrip} big />
                 <button
                   disabled={actionLoading}
                   onClick={() => handleUpdateStatus(activeTrip.id, 'DELIVERED')}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-lg shadow-emerald-600/30 transition-all disabled:opacity-50"
+                  className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-blue-400 hover:bg-blue-300 text-slate-950 disabled:opacity-50"
                 >
-                  <CheckSquare className="w-5 h-5" />
-                  <span>Complete Delivery</span>
+                  <CheckSquare className="w-5 h-5" /> Mark delivered
                 </button>
               </div>
-            </div>
-          )}
-
-          {/* Assigned Trips Section */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-blue-400" />
-                Your Assigned Dispatches & Trips
-              </h2>
-              <span className="text-xs font-semibold text-slate-400 bg-slate-800 px-2.5 py-1 rounded-full">
-                {trips.length} Total Assigned
-              </span>
-            </div>
-
-            {/* Scheduled Trips */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-slate-400">
-                Upcoming Scheduled Trips ({scheduledTrips.length})
-              </h3>
-              {scheduledTrips.length === 0 ? (
-                <div className="bg-slate-950/40 border border-slate-800 rounded-xl p-4 text-center text-xs text-slate-500">
-                  No upcoming scheduled trips assigned.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {scheduledTrips.map((trip) => (
-                    <div key={trip.id} className="bg-slate-950/60 border border-slate-800 hover:border-slate-700 rounded-xl p-4 space-y-3 transition-all">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                          {trip.trip_code}
-                        </span>
-                        <span className="text-xs text-slate-400 flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {trip.scheduled_departure ? new Date(trip.scheduled_departure).toLocaleDateString('en-IN') : 'Scheduled'}
-                        </span>
-                      </div>
-
-                      <div>
-                        <div className="text-sm font-bold text-white flex items-center gap-2">
-                          <span>{trip.origin}</span>
-                          <span className="text-slate-500">➔</span>
-                          <span>{trip.destination}</span>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          {trip.cargo_type} • {trip.cargo_weight_kg.toLocaleString('en-IN')} kg • {trip.distance_km} km
-                        </p>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                        <span className="text-xs text-slate-400">
-                          Vehicle: {trip.vehicle_plate ? <span className="plate text-[11px] ml-1">{trip.vehicle_plate}</span> : <strong className="text-slate-200">TBD</strong>}
-                        </span>
-                        <button
-                          disabled={actionLoading || Boolean(activeTrip)}
-                          onClick={() => handleUpdateStatus(trip.id, 'IN_TRANSIT')}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow transition-all disabled:opacity-50"
-                        >
-                          <Play className="w-3.5 h-3.5 fill-current" />
-                          <span>Start Trip</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Delivery History */}
-            {pastTrips.length > 0 && (
-              <div className="space-y-3 pt-2">
-                <h3 className="text-sm font-semibold text-slate-400">
-                  Recent Deliveries ({pastTrips.length})
-                </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-slate-400">
-                        <th className="pb-2 font-semibold">Trip</th>
-                        <th className="pb-2 font-semibold">Route</th>
-                        <th className="pb-2 font-semibold">Distance</th>
-                        <th className="pb-2 font-semibold">Status</th>
-                        <th className="pb-2 font-semibold">Delivered Date</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/60">
-                      {pastTrips.slice(0, 5).map((trip) => (
-                        <tr key={trip.id} className="text-slate-300">
-                          <td className="py-2.5 font-mono text-emerald-400">{trip.trip_code}</td>
-                          <td className="py-2.5 font-medium text-white">{trip.origin} ➔ {trip.destination}</td>
-                          <td className="py-2.5">{trip.distance_km} km</td>
-                          <td className="py-2.5">
-                            <span className={`px-2 py-0.5 rounded text-2xs font-bold ${
-                              trip.status === 'DELIVERED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
-                            }`}>
-                              {trip.status}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-slate-400">
-                            {trip.actual_arrival ? new Date(trip.actual_arrival).toLocaleDateString('en-IN') : 'N/A'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">No trip in progress. Start your next trip below when you leave.</p>
             )}
-          </div>
+          </section>
+
+          <section>
+            <h2>Next up</h2>
+            {scheduledTrips.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-500">Nothing scheduled. Your manager will assign your next trip.</p>
+            ) : (
+              <ul className="mt-4 border border-slate-800 rounded-xl divide-y divide-slate-800">
+                {scheduledTrips.map((trip) => (
+                  <li key={trip.id} className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex gap-6">
+                      <div className="w-24 flex-shrink-0">
+                        <div className="text-slate-100 tabular-nums">
+                          {trip.scheduled_departure ? utc(trip.scheduled_departure).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Not set'}
+                        </div>
+                        <div className="text-sm text-slate-500 tabular-nums">
+                          {trip.scheduled_departure && utc(trip.scheduled_departure).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+                      <TripRoute trip={trip} />
+                    </div>
+                    <button
+                      disabled={actionLoading || Boolean(activeTrip)}
+                      title={activeTrip ? 'Finish your current trip first' : undefined}
+                      onClick={() => handleUpdateStatus(trip.id, 'IN_TRANSIT')}
+                      className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-sm border border-slate-700 text-slate-200 hover:border-blue-400 hover:text-blue-400 disabled:opacity-40 disabled:hover:border-slate-700 disabled:hover:text-slate-200"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" /> Start trip
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {pastTrips.length > 0 && (
+            <section>
+              <h2>Delivered</h2>
+              <table className="mt-4 w-full text-sm">
+                <tbody>
+                  {pastTrips.slice(0, 5).map((trip) => (
+                    <tr key={trip.id} className="border-b border-slate-800/70 last:border-0">
+                      <td className="py-3 pr-4 text-slate-400 tabular-nums whitespace-nowrap">
+                        {trip.actual_arrival ? utc(trip.actual_arrival).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '–'}
+                      </td>
+                      <td className="py-3 pr-4 text-slate-200">{city(trip.origin)} to {city(trip.destination)}</td>
+                      <td className="py-3 pr-4 text-right text-slate-400 tabular-nums">{Math.round(trip.distance_km).toLocaleString('en-IN')} km</td>
+                      <td className={`py-3 text-right ${trip.status === 'DELIVERED' ? 'text-slate-500' : 'text-red-400'}`}>
+                        {trip.status === 'DELIVERED' ? 'Delivered' : 'Cancelled'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
         </>
       )}
 

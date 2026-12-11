@@ -650,7 +650,7 @@ class TestCompleteFleetSystem(unittest.TestCase):
         """Phase 3B.4: Dispatching a trip with hub names auto-resolves coordinates and geometry."""
         # Find an available vehicle and driver
         res_v = self.client.get("/api/v1/vehicles", headers=self.mgr_headers)
-        avail_v = next((v for v in res_v.json() if v["status"] == "AVAILABLE"), None)
+        avail_v = next((v for v in res_v.json() if v["status"] == "AVAILABLE" and v["max_payload_kg"] >= 2000), None)
         res_d = self.client.get("/api/v1/drivers", headers=self.mgr_headers)
         avail_d = next((d for d in res_d.json() if d["status"] == "AVAILABLE"), None)
 
@@ -670,7 +670,7 @@ class TestCompleteFleetSystem(unittest.TestCase):
                 "estimated_arrival": "2026-10-15T13:00:00"
             }
             res_trip = self.client.post("/api/v1/trips", json=trip_payload, headers=self.mgr_headers)
-            self.assertEqual(res_trip.status_code, 201)
+            self.assertEqual(res_trip.status_code, 201, res_trip.text)
             t_data = res_trip.json()
             self.assertIsNotNone(t_data.get("origin_lat"))
             self.assertIsNotNone(t_data.get("dest_lat"))
@@ -910,6 +910,34 @@ class TestCompleteFleetSystem(unittest.TestCase):
             self.assertEqual(self.client.get(url, headers=self.driver_headers).status_code, 403, url)
         self.assertEqual(self.client.get("/api/v1/trips/my", headers=self.driver_headers).status_code, 200)
         self.assertEqual(self.client.get("/api/v1/trips", headers=self.mgr_headers).status_code, 200)
+
+    def test_42_validation_gaps_closed(self):
+        """Edits can't bypass trip rules, odometers can't go backwards, admins can't lock themselves out,
+        and the route planner rejects places it doesn't know."""
+        vehicles = self.client.get("/api/v1/vehicles", headers=self.mgr_headers).json()
+        v = next(x for x in vehicles if x["status"] == "AVAILABLE")
+        put = lambda body: self.client.put(f"/api/v1/vehicles/{v['id']}", json=body, headers=self.mgr_headers)
+        self.assertEqual(put({"status": "ON_TRIP"}).status_code, 400)
+        self.assertEqual(put({"odometer_km": -5}).status_code, 422)
+        self.assertEqual(put({"odometer_km": v["odometer_km"] - 1000}).status_code, 400)
+        self.assertEqual(put({"odometer_km": v["odometer_km"] + 10}).status_code, 200)
+
+        me = self.client.get("/api/v1/auth/me", headers=self.admin_headers).json()
+        res = self.client.patch(f"/api/v1/auth/users/{me['id']}", json={"is_active": False}, headers=self.admin_headers)
+        self.assertEqual(res.status_code, 400)
+
+        res = self.client.post("/api/v1/ai/optimize-vrp", json={
+            "depot_name": "Mumbai (JNPT)", "stops": [{"name": "Atlantis", "cargo_weight_kg": 500}]}, headers=self.mgr_headers)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("Unknown stop", res.json()["detail"])
+
+    def test_43_maintenance_risk_ranking(self):
+        """Fleet risk list is manager-only and sorted highest risk first."""
+        self.assertEqual(self.client.get("/api/v1/ai/maintenance-risk", headers=self.driver_headers).status_code, 403)
+        rows = self.client.get("/api/v1/ai/maintenance-risk", headers=self.mgr_headers).json()
+        self.assertTrue(rows)
+        risks = [r["failure_probability_pct"] for r in rows]
+        self.assertEqual(risks, sorted(risks, reverse=True))
 
 if __name__ == "__main__":
     print("\n=======================================================")

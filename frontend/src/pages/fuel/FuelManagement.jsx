@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { utc } from '../../utils/time';
 import { useAuth } from '../../context/AuthContext';
 import apiClient from '../../api/client';
 import FuelModal from '../../components/fuel/FuelModal';
@@ -120,7 +121,7 @@ const FuelManagement = () => {
 
                     <td className="px-6 py-4 text-xs space-y-0.5">
                       <div className="text-slate-300">{f.station_name}</div>
-                      <div className="text-slate-500">{new Date(f.refill_date).toLocaleDateString('en-IN')}</div>
+                      <div className="text-slate-500">{utc(f.refill_date).toLocaleDateString('en-IN')}</div>
                     </td>
                   </tr>
                 ))

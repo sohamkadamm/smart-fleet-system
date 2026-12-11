@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { utc } from '../../utils/time';
 import apiClient from '../../api/client';
 import TripModal from '../../components/trips/TripModal';
 import { Plus, Search } from 'lucide-react';
@@ -11,8 +12,6 @@ const STATUS = {
   CANCELLED: { label: 'Cancelled', cls: 'text-red-400' },
 };
 
-// Backend stores naive UTC datetimes
-const utc = (s) => (s ? new Date(/[zZ]|[+-]\d\d:\d\d$/.test(s) ? s : `${s}Z`) : null);
 const fmt = (s) => utc(s)?.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) ?? '—';
 const city = (s) => s.split(' (')[0];
 
@@ -132,11 +131,11 @@ const TripManagement = () => {
               <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
               {route.length > 1 && (
                 <>
-                  <Polyline positions={route} pathOptions={{ color: '#1e56b5', weight: 5 }} />
-                  <CircleMarker center={route[0]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#1d9461', fillOpacity: 1 }}>
+                  <Polyline positions={route} pathOptions={{ color: '#cee49f', weight: 4 }} />
+                  <CircleMarker center={route[0]} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#ecece6', fillOpacity: 1 }}>
                     <Tooltip permanent direction="top">{city(sel.origin)}</Tooltip>
                   </CircleMarker>
-                  <CircleMarker center={route[route.length - 1]} radius={7} pathOptions={{ color: '#141414', weight: 2, fillColor: '#f4c20d', fillOpacity: 1 }}>
+                  <CircleMarker center={route[route.length - 1]} radius={7} pathOptions={{ color: '#141414', weight: 2, fillColor: '#cee49f', fillOpacity: 1 }}>
                     <Tooltip permanent direction="top">{city(sel.destination)}</Tooltip>
                   </CircleMarker>
                   <FitRoute points={route} />

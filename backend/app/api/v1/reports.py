@@ -21,38 +21,38 @@ def get_available_reports(current_user: User = Depends(get_current_manager_or_ad
         "available_reports": [
             {
                 "id": "vehicles",
-                "title": "Fleet Vehicles Master Report",
-                "description": "Complete vehicle inventory, VINs, payload capacities, fuel types, and compliance records.",
+                "title": "Vehicles",
+                "description": "Every vehicle with its plate, VIN, payload, odometer, status and insurance and PUC dates.",
                 "format": "CSV / JSON"
             },
             {
                 "id": "drivers",
-                "title": "Driver Roster & Safety Ratings",
-                "description": "Driver certifications, licenses, safety scores, on-time rates, and performance tiers.",
+                "title": "Drivers",
+                "description": "Every driver with contact details, licence number and expiry, status and trip count.",
                 "format": "CSV / JSON"
             },
             {
                 "id": "trips",
-                "title": "Logistics Trips & Delivery Manifest",
-                "description": "Origin-destination routes, cargo tonnage, departure/arrival timestamps, and completion statuses.",
+                "title": "Trips",
+                "description": "Every trip with its route, cargo, distance, truck, driver, status and times.",
                 "format": "CSV / JSON"
             },
             {
                 "id": "fuel",
-                "title": "Fuel & Energy Consumption Log",
-                "description": "Refill volumes, fuel cost breakdown, odometer readings, and mileage efficiency.",
+                "title": "Fuel",
+                "description": "Every refill with quantity, cost, odometer reading and station.",
                 "format": "CSV / JSON"
             },
             {
                 "id": "maintenance",
-                "title": "Maintenance & Workshop Service Ledger",
-                "description": "Service categories, repair expenses, parts replaced, and future maintenance schedules.",
+                "title": "Maintenance",
+                "description": "Every service with its type, cost, odometer, date and next due date.",
                 "format": "CSV / JSON"
             },
             {
                 "id": "executive_monthly",
-                "title": "Executive Monthly Performance Audit",
-                "description": "High-level summary of fleet utilization, expenditure, delivery volume, and AI health rating.",
+                "title": "Fleet summary",
+                "description": "Totals on one sheet: vehicles, drivers, trips, and fuel and maintenance spend.",
                 "format": "CSV / JSON"
             }
         ]
@@ -86,12 +86,12 @@ def export_csv_report(
             writer.writerow([t.trip_code, t.origin, t.destination, t.cargo_type, t.cargo_weight_kg, t.distance_km, t.vehicle_id, t.driver_id, t.status.value, t.scheduled_departure, t.actual_arrival])
 
     elif report_type == "fuel":
-        writer.writerow(["Log ID", "Vehicle ID", "Driver ID", "Fuel Quantity", "Unit Cost ($)", "Total Cost ($)", "Odometer (km)", "Station", "Fuel Type", "Refill Date"])
+        writer.writerow(["Log ID", "Vehicle ID", "Driver ID", "Fuel Quantity", "Unit Cost (INR)", "Total Cost (INR)", "Odometer (km)", "Station", "Fuel Type", "Refill Date"])
         for f in db.query(FuelLog).all():
             writer.writerow([f.id, f.vehicle_id, f.driver_id, f.fuel_quantity, f.unit_cost, f.total_cost, f.odometer_km, f.station_name, f.fuel_type, f.refill_date])
 
     elif report_type == "maintenance":
-        writer.writerow(["Record ID", "Vehicle ID", "Service Type", "Status", "Cost ($)", "Odometer at Service", "Service Date", "Next Due Date", "Description"])
+        writer.writerow(["Record ID", "Vehicle ID", "Service Type", "Status", "Cost (INR)", "Odometer at Service", "Service Date", "Next Due Date", "Description"])
         for m in db.query(MaintenanceRecord).all():
             writer.writerow([m.id, m.vehicle_id, m.service_type.value, m.status.value, m.cost, m.odometer_at_service, m.service_date, m.next_service_due_date, m.description])
 
@@ -106,9 +106,9 @@ def export_csv_report(
         writer.writerow(["Total Fleet Vehicles", v_count, "Vehicles"])
         writer.writerow(["Active Driver Personnel", d_count, "Drivers"])
         writer.writerow(["Total Dispatched Deliveries", t_count, "Trips"])
-        writer.writerow(["Total Fuel Expenditure", f"${round(fuel_cost, 2)}", "USD"])
-        writer.writerow(["Total Maintenance Expenditure", f"${round(maint_cost, 2)}", "USD"])
-        writer.writerow(["Audit Timestamp", datetime.now().isoformat(), "UTC"])
+        writer.writerow(["Total Fuel Expenditure", round(fuel_cost, 2), "INR"])
+        writer.writerow(["Total Maintenance Expenditure", round(maint_cost, 2), "INR"])
+        writer.writerow(["Audit Timestamp", datetime.now().isoformat(timespec="seconds"), "Server local time"])
     else:
         raise HTTPException(status_code=400, detail="Invalid report type.")
 

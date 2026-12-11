@@ -97,7 +97,8 @@ class FleetAIEngine:
         past_emergency_repairs: int = 0,
         cumulative_cost_inr: float = 0.0,
         avg_daily_km: float = 250.0,
-        pressure_ratio: float = 1.0
+        pressure_ratio: float = 1.0,
+        km_since_last_service: Optional[float] = None
     ) -> Dict[str, Any]:
         """
         Dual-mode maintenance failure prediction:
@@ -120,10 +121,13 @@ class FleetAIEngine:
         baseline_prob_pct = min(98.5, max(4.0, round(raw_probability, 1)))
 
         # --- Mode 2: Machine Learning Model Inference ---
-        # Derive km since last service (service interval typically 15,000 km)
-        km_since_last_service = float(odometer_km % 15000.0)
-        if days_since_last_service > 120 and km_since_last_service < 5000:
-            km_since_last_service += 15000.0
+        # Real distance since the last service when the caller has a service record
+        if km_since_last_service is None:
+            # shortcut: no service record, so assume a 15,000 km service interval; pass the real value when a record exists
+            km_since_last_service = float(odometer_km % 15000.0)
+            if days_since_last_service > 120 and km_since_last_service < 5000:
+                km_since_last_service += 15000.0
+        km_since_last_service = max(0.0, float(km_since_last_service))
 
         ml_prob = baseline_prob_pct / 100.0
         confidence = 0.85
@@ -166,22 +170,22 @@ class FleetAIEngine:
             risk_level = "CRITICAL"
             predicted_days = max(2, int((100.0 - ml_prob_pct) * 0.4))
             recommendation = "High roadside breakdown probability. Immediate workshop inspection required."
-            critical_component = "Air Pressure System (APS) & Pneumatic Brake Booster"
+            critical_component = "Not identified (the model predicts overall breakdown risk, not a specific part)"
         elif ml_prob_pct >= 35.0:
             risk_level = "HIGH"
             predicted_days = int((100.0 - ml_prob_pct) * 0.7)
             recommendation = "Service threshold reached. Schedule preventive maintenance within 10 days."
-            critical_component = "Compressor Pressure Valves & Brake Linings"
+            critical_component = "Not identified (the model predicts overall breakdown risk, not a specific part)"
         elif ml_prob_pct >= 18.0:
             risk_level = "MODERATE"
             predicted_days = int((100.0 - ml_prob_pct) * 1.1)
             recommendation = "Normal operating wear. Routine scheduled service within 3 weeks."
-            critical_component = "Air Filters & Auxiliary Belts"
+            critical_component = "Not identified (the model predicts overall breakdown risk, not a specific part)"
         else:
             risk_level = "HEALTHY"
             predicted_days = int((100.0 - ml_prob_pct) * 1.8)
-            recommendation = "Vehicle operating telemetry nominal. Standard maintenance cycle."
-            critical_component = "No anomalous telemetry detected"
+            recommendation = "No warning signs in the service history. Keep the normal service cycle."
+            critical_component = "None"
 
         health_score = round(100.0 - ml_prob_pct, 1)
 
@@ -198,7 +202,7 @@ class FleetAIEngine:
         if pressure_ratio < 0.90 or pressure_ratio > 1.10:
             top_factors.append(f"Pneumatic sensor deviation (APS ratio: {pressure_ratio:.2f})")
         if not top_factors:
-            top_factors.append("Operating telemetry within optimal engineering tolerances")
+            top_factors.append("No warning signs in the service history")
 
         return {
             "failure_probability_pct": ml_prob_pct,
@@ -220,7 +224,7 @@ class FleetAIEngine:
             "top_contributing_factors": top_factors,
             "model_info": {
                 "algorithm": "RandomForestClassifier (100 Estimators)",
-                "training_dataset": "Synthetic fleet telematics (calibrated to Scania APS failure patterns)",
+                "training_dataset": "Synthetic data (prototype; not trained on real breakdowns)",
                 "cost_optimization": "Scania Challenge Cost Metric (500x FN penalty)",
                 "evaluated_roc_auc": 0.7884
             }

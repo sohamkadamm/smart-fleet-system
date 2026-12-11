@@ -16,6 +16,25 @@ from app.schemas.vehicle import (
 
 router = APIRouter(prefix="/vehicles", tags=["Vehicle Management"])
 
+def check_status_change(db: Session, vehicle: Vehicle, new_status: VehicleStatus):
+    """Status rules shared by the edit form (PUT) and the quick status switch (PATCH)."""
+    if new_status == vehicle.status:
+        return
+    if new_status == VehicleStatus.ON_TRIP:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot manually set vehicle status to ON_TRIP. Status is automatically managed during trip dispatch."
+        )
+    active_trip = db.query(Trip).filter(
+        Trip.vehicle_id == vehicle.id,
+        Trip.status == TripStatus.IN_TRANSIT
+    ).first()
+    if active_trip:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot change status of a vehicle currently assigned to an active IN_TRANSIT trip."
+        )
+
 def enrich_vehicle_compliance(v: Vehicle) -> dict:
     """Calculate compliance expiry warnings for vehicle."""
     today = date.today()
@@ -192,6 +211,10 @@ def update_vehicle(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found.")
 
     update_data = vehicle_in.model_dump(exclude_unset=True)
+    if update_data.get("status") is not None:
+        check_status_change(db, vehicle, update_data["status"])
+    if update_data.get("odometer_km") is not None and update_data["odometer_km"] < vehicle.odometer_km:
+        raise HTTPException(status_code=400, detail=f"Odometer cannot go backwards (currently {vehicle.odometer_km:,.1f} km).")
 
     # Check unique constraints if updating license plate or VIN
     if "license_plate" in update_data and update_data["license_plate"]:
@@ -234,23 +257,7 @@ def update_vehicle_status(
     if not vehicle:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vehicle not found.")
 
-    # G.2 Cannot manually set ON_TRIP
-    if status_update.status == VehicleStatus.ON_TRIP:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot manually set vehicle status to ON_TRIP. Status is automatically managed during trip dispatch."
-        )
-
-    # G.2 Cannot change status of vehicle with active IN_TRANSIT trip
-    active_trip = db.query(Trip).filter(
-        Trip.vehicle_id == vehicle_id,
-        Trip.status == TripStatus.IN_TRANSIT
-    ).first()
-    if active_trip:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot change status of a vehicle currently assigned to an active IN_TRANSIT trip."
-        )
+    check_status_change(db, vehicle, status_update.status)
 
     vehicle.status = status_update.status
     db.commit()

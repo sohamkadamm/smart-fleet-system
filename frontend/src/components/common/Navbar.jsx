@@ -35,17 +35,17 @@ const Navbar = () => {
   };
 
   return (
-    <header className="h-16 bg-slate-950/95 backdrop-blur border-b border-slate-800 flex items-center justify-between px-6 sticky top-0 z-30">
+    <header className="h-16 bg-slate-950 border-b border-slate-800 flex items-center justify-between px-6 sticky top-0 z-30">
       {/* Brand: a direction board pointing ahead */}
       <div className="flex items-center gap-3">
-        <div className="signboard w-10 h-10 rounded-md flex items-center justify-center" aria-hidden="true">
+        <div className="bg-blue-400 text-slate-950 w-9 h-9 flex items-center justify-center" aria-hidden="true">
           <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
             <path d="M12 3.5l6 7h-4v10h-4v-10H6z" />
           </svg>
         </div>
         <div className="leading-tight">
-          <span className="block font-extrabold text-[1.15rem] text-white tracking-tight">SmartFleet</span>
-          <span className="block text-xs text-slate-400">Fleet operations, India</span>
+          <span className="block font-display font-extrabold text-[1.05rem] uppercase tracking-[-0.03em] text-slate-100 leading-none">SmartFleet</span>
+          <span className="block font-mono text-[0.68rem] tracking-[0.12em] uppercase text-slate-500 mt-1">Fleet ops / India</span>
         </div>
       </div>
 
