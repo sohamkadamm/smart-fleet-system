@@ -939,6 +939,17 @@ class TestCompleteFleetSystem(unittest.TestCase):
         risks = [r["failure_probability_pct"] for r in rows]
         self.assertEqual(risks, sorted(risks, reverse=True))
 
+    def test_44_driver_sees_only_own_fuel(self):
+        """A driver's fuel list and totals contain only their own entries."""
+        me = self.client.get("/api/v1/performance/my", headers=self.driver_headers).json()
+        all_logs = self.client.get("/api/v1/fuel", headers=self.mgr_headers).json()
+        mine = self.client.get("/api/v1/fuel", headers=self.driver_headers).json()
+        self.assertLess(len(mine), len(all_logs))
+        self.assertTrue(all(l["driver_id"] == me["driver_id"] for l in mine))
+        stats = self.client.get("/api/v1/fuel/stats/summary", headers=self.driver_headers).json()
+        self.assertEqual(stats["total_logs_count"], len(mine))
+        self.assertEqual(self.client.get("/api/v1/fuel/anomalies", headers=self.driver_headers).status_code, 403)
+
 if __name__ == "__main__":
     print("\n=======================================================")
     print("   Running Complete Backend Test Suite (Phase 1 to 5)")

@@ -16,6 +16,15 @@ from app.services.fuel_anomaly import FuelAnomalyDetector
 
 router = APIRouter(prefix="/fuel", tags=["Fuel & Energy Management"])
 
+
+def visible_fuel_logs(db: Session, user: User):
+    """Managers and admins see the whole fleet; a driver sees only their own fuel entries."""
+    q = db.query(FuelLog)
+    if user.role == UserRole.DRIVER:
+        driver = db.query(Driver).filter(Driver.user_id == user.id).first()
+        q = q.filter(FuelLog.driver_id == (driver.id if driver else -1))
+    return q
+
 def enrich_fuel_log(f: FuelLog) -> dict:
     v_plate = f.vehicle.license_plate if f.vehicle else None
     d_name = f.driver.full_name if f.driver else None
@@ -41,7 +50,7 @@ def enrich_fuel_log(f: FuelLog) -> dict:
 @router.get("/anomalies", response_model=FuelAnomalySummaryResponse)
 def get_fuel_anomalies(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_manager_or_admin)
 ):
     """
     Phase 3: Statistical fuel consumption outlier & pilferage detection engine.
@@ -54,7 +63,7 @@ def get_fuel_summary_stats(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    logs = db.query(FuelLog).all()
+    logs = visible_fuel_logs(db, current_user).all()
     total_spent = sum(l.total_cost for l in logs)
     total_units = sum(l.fuel_quantity for l in logs)
     avg_cost = round(total_spent / max(0.1, total_units), 2)
@@ -76,7 +85,7 @@ def list_fuel_logs(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    query = db.query(FuelLog)
+    query = visible_fuel_logs(db, current_user)
     if vehicle_id:
         query = query.filter(FuelLog.vehicle_id == vehicle_id)
     logs = query.order_by(FuelLog.id.desc()).all()
