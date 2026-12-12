@@ -62,6 +62,21 @@ def get_hubs(
     """List verified Indian logistics freight hubs with coordinates."""
     return list_all_hubs()
 
+@router.get("/route-preview")
+def route_preview(
+    origin: str,
+    destination: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_manager_or_admin)
+):
+    """Road distance and truck time between two hubs: the same route a saved trip uses (OSRM, cached)."""
+    o, d = get_hub_by_name(origin), get_hub_by_name(destination)
+    if not o or not d:
+        raise HTTPException(status_code=404, detail="Pick both hubs from the list.")
+    r = RoutingService.get_route(o["latitude"], o["longitude"], d["latitude"], d["longitude"],
+                                 db=db, origin_name=origin, dest_name=destination)
+    return {"distance_km": r["distance_km"], "duration_hours": r["duration_hours"], "is_estimated": r.get("is_estimated", False)}
+
 @router.get("/stats/summary", response_model=TripSummaryStats)
 def get_trip_summary_stats(
     db: Session = Depends(get_db),

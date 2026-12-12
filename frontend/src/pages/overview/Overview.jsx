@@ -25,7 +25,7 @@ const Overview = () => {
   const items = [];
 
   trips.filter((t) => t.status === 'IN_TRANSIT' && utc(t.estimated_arrival) < now).forEach((t) =>
-    items.push({ icon: Clock, tone: 'text-red-400', to: '/trips', text: `${t.trip_code} to ${t.destination.split(' (')[0]} is overdue. It was due ${fmt(utc(t.estimated_arrival))}.` }));
+    items.push({ icon: Clock, tone: 'text-red-400', to: `/trips?q=${t.trip_code}`, text: `${t.trip_code} (${t.origin.split(' (')[0]} to ${t.destination.split(' (')[0]}) is running late: still on the road, it was due ${fmt(utc(t.estimated_arrival))}.` }));
 
   vehicles.forEach((v) => {
     [['Insurance', v.insurance_expiry], ['PUC certificate', v.puc_expiry]].forEach(([what, date]) => {

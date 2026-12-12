@@ -5,8 +5,8 @@ import apiClient from '../../api/client';
 const TripModal = ({ isOpen, onClose, onSaved, vehicles = [], drivers = [] }) => {
   const [formData, setFormData] = useState({
     trip_code: `TRIP-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-    origin: 'Mumbai (JNPT)',
-    destination: 'Pune (Chakan)',
+    origin: 'Mumbai (JNPT Port)',
+    destination: 'Pune (Chakan Auto Corridor)',
     cargo_type: 'Automotive Sub-Assemblies',
     cargo_weight_kg: 4500,
     distance_km: 148.5,
@@ -16,7 +16,7 @@ const TripModal = ({ isOpen, onClose, onSaved, vehicles = [], drivers = [] }) =>
     status: 'SCHEDULED',
     scheduled_departure: new Date().toISOString().slice(0, 16),
     estimated_arrival: new Date(Date.now() + 3.5 * 3600000).toISOString().slice(0, 16),
-    notes: 'Access via Mumbai-Pune Expressway (E-Way / NH-48)',
+    notes: '',
   });
   const [hubs, setHubs] = useState([]);
   const [error, setError] = useState('');
@@ -48,28 +48,18 @@ const TripModal = ({ isOpen, onClose, onSaved, vehicles = [], drivers = [] }) =>
 
     if (origHub && destHub && origHub.name !== destHub.name) {
       setIsRouteCalculating(true);
-      // Rough Haversine * 1.28 road winding factor for instant UI preview
-      const R = 6371;
-      const dLat = (destHub.latitude - origHub.latitude) * Math.PI / 180;
-      const dLon = (destHub.longitude - origHub.longitude) * Math.PI / 180;
-      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-                Math.cos(origHub.latitude * Math.PI / 180) * Math.cos(destHub.latitude * Math.PI / 180) *
-                Math.sin(dLon/2) * Math.sin(dLon/2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-      const estRoadDist = Math.round(R * c * 1.28 * 10) / 10;
-      const estTruckHours = Math.round((estRoadDist / 50.0) * 10) / 10; // Commercial truck ~50 km/h avg
-
-      const depDate = new Date(updated.scheduled_departure);
-      const arrDate = new Date(depDate.getTime() + (estTruckHours * 3600000));
-
-      setFormData((prev) => ({
-        ...prev,
-        [field]: val,
-        distance_km: estRoadDist,
-        estimated_duration_hours: estTruckHours,
-        estimated_arrival: arrDate.toISOString().slice(0, 16)
-      }));
-      setTimeout(() => setIsRouteCalculating(false), 300);
+      apiClient.get('/trips/route-preview', { params: { origin: origHub.name, destination: destHub.name } })
+        .then(({ data }) => {
+          const hrs = Math.round(data.duration_hours * 10) / 10;
+          setFormData((prev) => ({
+            ...prev,
+            distance_km: data.distance_km,
+            estimated_duration_hours: hrs,
+            estimated_arrival: new Date(new Date(prev.scheduled_departure).getTime() + hrs * 3600000).toISOString().slice(0, 16),
+          }));
+        })
+        .catch(() => setError('Could not get the road distance. Enter it by hand.'))
+        .finally(() => setIsRouteCalculating(false));
     }
   };
 
@@ -211,10 +201,10 @@ const TripModal = ({ isOpen, onClose, onSaved, vehicles = [], drivers = [] }) =>
             <div className="sm:col-span-2 p-2.5 rounded-xl bg-blue-950/40 border border-blue-800/40 flex items-center justify-between text-xs text-blue-300">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                <span>OSRM Calibrated Road Highway Routing</span>
+                <span>Road distance on the real route (OSRM)</span>
               </span>
               <span className="font-mono text-cyan-300 font-semibold">
-                {formData.distance_km} km • ~{formData.estimated_duration_hours} hrs truck transit
+                {isRouteCalculating ? 'Calculating…' : `${formData.distance_km} km • ~${formData.estimated_duration_hours} hrs truck transit`}
               </span>
             </div>
 
