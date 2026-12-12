@@ -59,6 +59,9 @@ const RoutePlanner = () => {
   const toggle = (id) => setSelected(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
 
   const cmp = result?.academic_comparison;
+  const routes = result?.vehicle_routes || [];
+  const city = (n) => n.split(' (')[0];
+  const deliveries = (r) => r.stops.filter((x) => !x.is_depot);
   const depotPos = hubPos(depot);
   const field = 'w-full bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-lg p-2 outline-none';
 
@@ -158,6 +161,12 @@ const RoutePlanner = () => {
             </div>
           )}
 
+          {routes.length > 0 && (
+            <p className="text-sm text-slate-400">
+              Each colour is one truck, and the labels show the order it delivers in. Every truck starts at {city(depot)} and drives back there at the end.
+              {' '}This plan uses {routes.length} of the {selected.length} trucks you picked: the planner leaves a truck out when the others can carry its load on a shorter total route.
+            </p>
+          )}
           <div className="rounded-xl overflow-hidden border border-slate-800 h-[26rem] relative z-0">
             <MapContainer center={[20.5, 77]} zoom={5} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
               <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -166,11 +175,17 @@ const RoutePlanner = () => {
                   <Tooltip sticky>{r.license_plate}: {r.total_distance_km} km</Tooltip>
                 </Polyline>
               ))}
-              {stops.map((s, i) => hubPos(s.name) && (
+              {!result && stops.map((s, i) => hubPos(s.name) && (
                 <CircleMarker key={i} center={hubPos(s.name)} radius={7} pathOptions={{ color: '#fff', weight: 2, fillColor: '#7aa7d6', fillOpacity: 1 }}>
                   <Tooltip>{s.name}: {s.cargo_weight_kg} kg</Tooltip>
                 </CircleMarker>
               ))}
+              {routes.map((r, i) => deliveries(r).map((st, j) => hubPos(st.location_name) && (
+                <CircleMarker key={`${i}-${j}`} center={hubPos(st.location_name)} radius={9}
+                  pathOptions={{ color: '#141414', weight: 2, fillColor: ROUTE_COLORS[i % ROUTE_COLORS.length], fillOpacity: 1 }}>
+                  <Tooltip permanent direction="right">Truck {i + 1} · stop {j + 1}: {city(st.location_name)}</Tooltip>
+                </CircleMarker>
+              )))}
               {depotPos && (
                 <CircleMarker center={depotPos} radius={10} pathOptions={{ color: '#141414', weight: 3, fillColor: '#cee49f', fillOpacity: 1 }}>
                   <Tooltip permanent direction="top">Start: {depot}</Tooltip>
@@ -186,13 +201,14 @@ const RoutePlanner = () => {
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full" style={{ background: ROUTE_COLORS[i % ROUTE_COLORS.length] }} aria-hidden="true"></span>
+                      <span className="font-semibold text-slate-100">Truck {i + 1}</span>
                       <span className="plate text-[11px]">{r.license_plate}</span>
                     </span>
                     <span className="text-sm text-slate-300">{r.total_distance_km.toLocaleString('en-IN')} km · {r.total_duration_hours} h</span>
                   </div>
-                  <ol className="text-sm text-slate-300 space-y-0.5">
-                    {r.stops.filter((s) => !s.is_depot).map((s, j) => <li key={j}>{j + 1}. {s.location_name}</li>)}
-                  </ol>
+                  <p className="text-sm text-slate-300">
+                    {[city(depot), ...deliveries(r).map((x) => city(x.location_name))].join(' → ')} → back to {city(depot)}
+                  </p>
                   <div className="text-xs text-slate-400">Load {r.payload_utilized_kg.toLocaleString('en-IN')} of {r.max_payload_kg.toLocaleString('en-IN')} kg</div>
                 </div>
               ))}
